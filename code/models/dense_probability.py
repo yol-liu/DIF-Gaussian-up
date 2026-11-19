@@ -310,6 +310,9 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
         if generator is None and is_eval:
             generator = torch.Generator(device=prior[0].device).manual_seed(self.probability['evaluation']['seed'])
         samples, infos, states = [], [], []
+        patch_query = ({'points': data['patch_points'], 'points_proj': data['patch_points_proj']}
+                       if training and 'patch_points' in data else None)
+        patch_predictions = []
         mean_prediction = m2 = None
         for index in range(count):
             state = self.sample_state(context, prior, posterior, posterior_grid,
@@ -318,6 +321,9 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             prediction = self.decode_points(state, decode_context.data) if training else self.decode_chunked(state, eval_npoint)
             if training or return_samples:
                 samples.append(prediction)
+            if patch_query is not None:
+                # Same latent state, regular K^3 query patch for spatial regularizers (TV/SSIM).
+                patch_predictions.append(self.decode_points(state, patch_query))
             if return_debug:
                 states.append(state)
             infos.append(state.kl_info)
@@ -343,6 +349,8 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
                   'latent_mode': mode, 'oracle': use_posterior, 'num_samples': count}
         if samples:
             result['sample_predictions'] = torch.stack(samples)
+        if patch_predictions:
+            result['patch_predictions'] = torch.stack(patch_predictions)
         if prior_samples:
             result['prior_sample_predictions'] = torch.stack(prior_samples)
         if training:

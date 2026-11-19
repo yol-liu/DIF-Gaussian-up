@@ -2,7 +2,7 @@
 
 import torch
 from models.latent_np import gaussian_kl
-from losses import volume_nll, kl_warmup_scale
+from losses import volume_nll, kl_warmup_scale, tv3d_loss
 
 
 def probability_loss(output, target, config, step):
@@ -55,6 +55,12 @@ def probability_loss(output, target, config, step):
         prior_mse = (prior_samples - target[None]).square().mean().detach()
         metrics.update(L_volume_prior=prior_reconstruction.detach(),
                        mse_raw_prior=prior_mse, prior_MSE=prior_mse)
+    if 'patch_predictions' in output and config['tv_weight'] > 0:
+        # Anisotropic TV on the regular K^3 query patch, decoded with the same
+        # posterior states as the reconstruction samples; [S, B, 1, K^3].
+        l_tv = tv3d_loss(output['patch_predictions'].float())
+        loss = loss + config['tv_weight'] * l_tv
+        metrics['L_tv'] = l_tv.detach()
     metrics.update(loss=loss.detach(), warmup_beta=beta)
     metrics['weighted_mean_code_alignment' if config['mean_code'] else 'weighted_kl'] = weighted.detach()
     metrics['posterior_decoder_views'] = config['posterior_decoder_views']
