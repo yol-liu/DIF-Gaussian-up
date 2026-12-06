@@ -134,6 +134,10 @@ def validate_config(config):
     ssim_patch = config['dataset'].get('ssim_patch', 0)
     if not isinstance(ssim_patch, int) or isinstance(ssim_patch, bool) or ssim_patch == 1:
         raise ValueError('dataset.ssim_patch must be 0 (off) or an integer >= 2')
+    probability = config['model'].get('probabilistic')
+    if (probability and probability['mode'] != 'deterministic'
+            and (probability['ssim_weight'] > 0 or probability['tv_weight'] > 0) and ssim_patch < 2):
+        raise ValueError('CVAE SSIM and TV require dataset.ssim_patch >= 2')
     ssim_weight = config.get('loss', {}).get('ssim_weight', 0.)
     ssim_window = config.get('loss', {}).get('ssim_window', 7)
     if ssim_weight < 0:

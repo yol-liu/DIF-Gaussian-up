@@ -19,14 +19,16 @@ DEFAULTS = {
     'mode': 'dense_np', 'objective': 'joint', 'normalization': 'groupnorm',
     'film_init_std': .001, 'train_samples': 1, 'mean_code': False,
     'posterior_decoder_views': 'context', 'prior_reconstruction_weight': 0.02,
-    'tv_weight': 0.0,
+    'prior_reconstruction_samples': 0,
+    'tv_weight': 0.0, 'ssim_weight': 0.0, 'ssim_window': 7,
     'reference_checkpoint': None, 'reference_evidence': None,
     'z_forcing': {'enabled': False, 'ctx_drop_prob': 0.0},
     'latent': {'global_dim': 64, 'use_local': False, 'local_dim': 16, 'grid_res': 4,
                'sigma_min': .001, 'sigma_max': 3., 'initial_sigma': .5},
     'reconstruction': {'likelihood': 'gaussian', 'observation_sigma': .1, 'reduction': 'mean_query'},
     'kl': {'beta_final': .001, 'warmup_steps': 2000, 'free_bits': .05,
-           'free_bits_order': 'per_case', 'reduction': 'sum_latent_mean_batch'},
+           'free_bits_order': 'per_case', 'reduction': 'sum_latent_mean_batch',
+           'delay_epochs': 0},
     'evaluation': {'estimator': 'prior_mc_mean', 'num_samples': 8, 'seed': 0},
 }
 
@@ -68,6 +70,8 @@ def resolve_probability(config):
         raise ValueError('Use Gaussian/MSE with positive observation_sigma and mean_query reduction')
     if kl['beta_final'] < 0 or kl['warmup_steps'] < 0 or kl['free_bits'] < 0:
         raise ValueError('KL weights, warmup and free bits must be nonnegative')
+    if not isinstance(kl['delay_epochs'], int) or kl['delay_epochs'] < 0:
+        raise ValueError('kl.delay_epochs must be a nonnegative integer')
     if kl['free_bits_order'] not in ('per_case', 'batch_mean') or kl['reduction'] != 'sum_latent_mean_batch':
         raise ValueError('Unknown KL reduction/free-bits order')
     evaluation['estimator'] = ALIASES.get(evaluation['estimator'], evaluation['estimator'])
@@ -81,8 +85,18 @@ def resolve_probability(config):
         raise ValueError('posterior_decoder_views must be context or dense')
     if result['prior_reconstruction_weight'] < 0:
         raise ValueError('prior_reconstruction_weight must be nonnegative')
+    prior_samples = result['prior_reconstruction_samples']
+    if type(prior_samples) is not int or prior_samples < 0:
+        raise ValueError('prior_reconstruction_samples must be a nonnegative integer')
+    if prior_samples and result['mean_code']:
+        raise ValueError('prior_reconstruction_samples must be zero for the mean-code control')
     if result['tv_weight'] < 0:
         raise ValueError('tv_weight must be nonnegative')
+    if not 0 <= result['ssim_weight'] < float('inf'):
+        raise ValueError('ssim_weight must be finite and nonnegative')
+    ssim_window = result['ssim_window']
+    if type(ssim_window) is not int or ssim_window < 2:
+        raise ValueError('ssim_window must be an integer >= 2')
     z_forcing = result['z_forcing']
     if not isinstance(z_forcing['enabled'], bool) or not 0 <= z_forcing['ctx_drop_prob'] < 1:
         raise ValueError('z_forcing requires boolean enabled and ctx_drop_prob in [0, 1)')

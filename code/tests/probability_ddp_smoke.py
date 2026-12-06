@@ -11,7 +11,7 @@ from torch.nn.parallel import DistributedDataParallel
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from test_probability_repair import TinyEncoder, config, paired_data
 from models.probabilistic_model import build_model
-from probabilistic_loss import probability_loss
+from probabilistic_loss import probability_loss, probability_term_gradient_norms
 from evaluation_protocol import evaluating
 
 
@@ -28,8 +28,15 @@ def main():
         data = paired_data()
         data['points_gt'] = data['points_gt'] + rank*.02
         output = wrapped(data)
-        loss, _ = probability_loss(output, data['points_gt'], model.probability, step+1)
-        optimizer.zero_grad(); loss.backward()
+        terms = {} if rank == 0 else None
+        loss, _ = probability_loss(output, data['points_gt'], model.probability, step+1, gradient_terms=terms)
+        optimizer.zero_grad()
+        if terms is not None:
+            norms = probability_term_gradient_norms(model, terms)
+            assert norms['gradient_local/kl/prior'] > 0
+            assert norms['gradient_local/reconstruction/posterior'] > 0
+            assert all(parameter.grad is None for parameter in model.parameters())
+        loss.backward()
         assert model.prior_head.net[-1].weight.grad.abs().sum() > 0
         assert model.posterior_head.net[-1].weight.grad.abs().sum() > 0
         optimizer.step()

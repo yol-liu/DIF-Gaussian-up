@@ -15,7 +15,7 @@ from probabilistic_config import resolve_probability, configure_normalization, A
 def context_inputs(data):
     # Strip reconstruction GT and privileged observations at the context boundary.
     return {key: value for key, value in data.items()
-            if not key.startswith(('dense_', 'teacher_', 'gt_')) and key != 'points_gt'}
+            if not key.startswith(('dense_', 'teacher_', 'gt_')) and key not in ('points_gt', 'patch_gt')}
 
 
 def dense_inputs(data):
@@ -335,10 +335,11 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
                 m2 = m2 + delta * (prediction - mean_prediction)
         prior_samples = []
         if training and self.probability['prior_reconstruction_weight'] > 0:
-            # Deployment branch: same C features, z (and local grid) fixed at the prior mean
-            # (denoised target for the prior head); never reads D or GT.
-            for _ in range(count):
-                prior_state = self.sample_state(context, prior, mean=True, ctx_drop=ctx_drop)
+            # One latent-mean prediction or independent prior draws, all using the same sparse evidence.
+            prior_count = self.probability.get('prior_reconstruction_samples', 0)
+            for _ in range(prior_count or 1):
+                prior_state = self.sample_state(context, prior, mean=prior_count == 0,
+                                                generator=generator, ctx_drop=ctx_drop)
                 prior_samples.append(self.decode_points(prior_state, context.data))
         variance = m2 / (count - 1) if count > 1 else None
         rec = self.probability['reconstruction']

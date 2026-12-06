@@ -1,0 +1,13 @@
+backbone: /data1/workspace/DIF-Gaussian-up-new/logs/DIFG-6v_0930_0002/ep_400.pth
+data_root: /data1/workspace/C2RV-CBCT/data
+output_dir: logs/posterior-spatial-residual-768-s0
+device: cuda:0
+spatial_only: true
+local_dim: 8
+grid_res: 8
+steps: 768
+train_points: 4096
+val_cases: 16
+eval_scale: 0.5
+gt_scale: 0.25
+seed: 0

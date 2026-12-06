@@ -174,7 +174,8 @@ if __name__ == '__main__':
     probability_cfg = cfg.model.get('probabilistic')
     use_probability = probability_cfg is not None and probability_cfg['mode'] != 'deterministic'
     if use_probability:
-        from probabilistic_loss import probability_loss, probability_gradient_norms
+        from probabilistic_loss import probability_loss, probability_gradient_norms, probability_term_gradient_norms
+    kl_delay_epochs = probability_cfg['kl']['delay_epochs'] if use_probability else 0
     use_latent = use_latent or use_probability
     if use_probability and probability_cfg['mode'] == 'dense_np':
         paired = cfg.dataset.get('paired_views')
@@ -329,6 +330,7 @@ if __name__ == '__main__':
     scaler = torch.cuda.amp.GradScaler(enabled=args.amp)
 
     start_epoch, global_step = 0, 0
+    kl_start_step = None
     raw_model = model.module if args.dist else model
     resume_path = args.resume_path or (
         f'./logs/{args.name}/ep_{args.resume}.pth' if args.resume is not None else None)
@@ -357,11 +359,20 @@ if __name__ == '__main__':
         checkpoint = resume_checkpoint
         if 'optimizer' not in checkpoint:
             raise ValueError('Weights-only checkpoint cannot resume exactly; use --warm_start')
-        if checkpoint.get('config') != _cfg_to_dict(cfg):
+        saved_config = checkpoint.get('config', {})
+        saved_model = saved_config.get('model', {})
+        if 'probabilistic' in saved_model:
+            from probabilistic_config import resolve_probability
+            saved_config = {**saved_config, 'model': {
+                **saved_model, 'probabilistic': resolve_probability(saved_model['probabilistic'])}}
+        if saved_config != _cfg_to_dict(cfg):
             raise ValueError('Exact resume requires the saved model/loss/data configuration')
         if len(checkpoint.get('rng_by_rank', [])) != (torch.distributed.get_world_size() if args.dist else 1):
             raise ValueError('Exact resume requires the saved world size')
         start_epoch, global_step = resume_training(raw_model, optimizer, lr_scheduler, checkpoint, rank)
+        if kl_delay_epochs and start_epoch > kl_delay_epochs:
+            # Older checkpoints lack the boundary update count. Estimate it from loader length.
+            kl_start_step = checkpoint.get('kl_start_step', min(global_step, kl_delay_epochs * len(train_loader)))
         if args.amp:
             if 'scaler' not in checkpoint:
                 raise ValueError('AMP resume requires the saved GradScaler state')
@@ -377,6 +388,8 @@ if __name__ == '__main__':
 
     # -- training starts
     for epoch in range(start_epoch, args.epoch + 1):
+        if kl_delay_epochs and epoch >= kl_delay_epochs and kl_start_step is None:
+            kl_start_step = global_step
         if args.dist:
             train_loader.sampler.set_epoch(epoch)
         train_dst.set_epoch(epoch)
@@ -410,10 +423,15 @@ if __name__ == '__main__':
                 model, (nn.DataParallel, nn.parallel.DistributedDataParallel)
             ) else model
 
+            log_step = rank == 0 and global_step % max(1, args.diag_every) == 0
+            gradient_terms = {} if log_step and use_probability else None
             with torch.autocast(device_type=args.device.split(':')[0], enabled=args.amp):
                 if use_probability:
                     pred = model(item, optimizer_step=global_step)
-                    loss, metrics = probability_loss(pred, item['points_gt'], probability_cfg, global_step)
+                    loss, metrics = probability_loss(pred, item['points_gt'], probability_cfg,
+                                                     global_step, patch_target=item.get('patch_gt'),
+                                                     kl_start_step=kl_start_step,
+                                                     gradient_terms=gradient_terms)
                 elif use_latent:
                     pred = model(item, gt_volume=item.get('gt_volume'), sample_from='posterior')
                     terms = [elbo_loss(sample, item['points_gt'], info, loss_cfg,
@@ -460,14 +478,17 @@ if __name__ == '__main__':
                 raise FloatingPointError(f'Non-finite training loss at step {global_step}')
             metrics['loss'] = loss.detach()
             loss_list.append(float(loss.detach()))
+            if gradient_terms is not None:
+                term_norms = probability_term_gradient_norms(raw_model, gradient_terms, scaler.get_scale())
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
-            if rank == 0 and global_step % max(1, args.diag_every) == 0:
+            if log_step:
                 log = metrics_to_wandb(metrics, prefix='train')
                 log.update({f'encoder/{key}': float(value) for key, value in pred.get('diagnostics', {}).items()})
                 log.update(transformer_gradient_norms(raw_model))
                 if use_probability:
                     log.update(probability_gradient_norms(raw_model, scaler.get_scale()))
+                    log.update(term_norms)
                     log['amp/scale'] = scaler.get_scale()
                 log.update(step=global_step, elapsed_seconds=time.monotonic() - started)
                 if 'structure_sigma_mm' in item:
@@ -514,7 +535,7 @@ if __name__ == '__main__':
                         raise FileExistsError(path)
                     torch.save({'model': raw_model.state_dict(), 'optimizer': optimizer.state_dict(),
                                 'scheduler': lr_scheduler.state_dict(), 'epoch': epoch,
-                                'global_step': global_step, 'rng_by_rank': states,
+                                'global_step': global_step, 'kl_start_step': kl_start_step, 'rng_by_rank': states,
                                 'scaler': scaler.state_dict(),
                                 'transfer_initialization_hash': initialization_hash,
                                 'sampler_epoch': epoch,
@@ -606,7 +627,7 @@ if __name__ == '__main__':
                     raise FileExistsError(path)
                 torch.save({'model': raw_model.state_dict(), 'optimizer': optimizer.state_dict(),
                             'scheduler': lr_scheduler.state_dict(), 'epoch': epoch,
-                            'global_step': global_step, 'rng_by_rank': states,
+                            'global_step': global_step, 'kl_start_step': kl_start_step, 'rng_by_rank': states,
                             'scaler': scaler.state_dict(),
                             'transfer_initialization_hash': initialization_hash,
                             'config': _cfg_to_dict(cfg), 'args': vars(args)}, path)

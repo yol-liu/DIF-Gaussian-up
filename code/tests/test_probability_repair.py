@@ -14,9 +14,10 @@ from torch import nn
 from easydict import EasyDict
 
 from test_latent import make_cfg, make_data
+from losses import ssim3d_loss, tv3d_loss
 from models.probabilistic_model import build_model
 from models.latent_np import BoundedGaussianHead, gaussian_kl, LocalLatentGrid
-from probabilistic_loss import probability_loss
+from probabilistic_loss import probability_loss, probability_term_gradient_norms
 from probabilistic_config import resolve_probability
 from probabilistic_diagnostics import probability_diagnostics
 from probabilistic_metrics import mixture_metrics
@@ -102,6 +103,8 @@ def test_bounded_scales_and_amp_kl():
 
 def test_joint_reconstruction_and_kl_gradients_multisample():
     with tiny_model(local=True) as model:
+        model.probability['prior_reconstruction_weight'] = .01
+        model.probability['kl']['free_bits'] = 0.
         data = paired_data()
         data['dense_projs'] = data['dense_projs'].clone().requires_grad_(True)
         output = model(data)
@@ -116,7 +119,13 @@ def test_joint_reconstruction_and_kl_gradients_multisample():
         kl = gaussian_kl(info['mu_q_g'], info['logvar_q_g'], info['mu_p_g'], info['logvar_p_g']).sum()
         gradients = torch.autograd.grad(kl, (model.prior_head.net[-1].weight, model.posterior_head.net[-1].weight), retain_graph=True)
         assert all(g.abs().sum() > 0 for g in gradients)
-        loss, metrics = probability_loss(output, data['points_gt'], model.probability, step=2)
+        terms = {}
+        loss, metrics = probability_loss(output, data['points_gt'], model.probability, step=2,
+                                         gradient_terms=terms)
+        norms = probability_term_gradient_norms(model, terms, loss_scale=128.)
+        assert all(norms[f'gradient_local/{term}/{group}'] > 0
+                   for term in ('reconstruction', 'kl') for group in ('prior', 'posterior'))
+        assert all(parameter.grad is None for parameter in model.parameters())
         loss.backward()
         assert metrics['warmup_beta'] == .1
         assert metrics['KL_l_dimensions'] == 2*2**3
@@ -136,6 +145,67 @@ def test_gt_mode_is_explicit_and_uses_independent_bounded_heads():
         model.eval()
         out = model(data, is_eval=True, latent_mode='gt_posterior_mean', oracle=True)
         assert out['oracle']
+
+
+@pytest.mark.parametrize('prior_samples, expected_count', [(0, 1), (3, 3)])
+def test_prior_reconstruction_trains_scale_only_with_sampling(prior_samples, expected_count):
+    torch.manual_seed(7)
+    cfg = config('gt_cvae')
+    cfg.probabilistic.prior_reconstruction_weight = .01
+    cfg.probabilistic.reconstruction.likelihood = 'mse'
+    if prior_samples:
+        cfg.probabilistic.prior_reconstruction_samples = prior_samples
+    with patch('models.base.UNet', TinyEncoder):
+        model = build_model(cfg)
+
+    data = paired_data()
+    output = model(data, generator=torch.Generator().manual_seed(3))
+    predictions = output['prior_sample_predictions']
+    assert predictions.shape == (expected_count, 2, 1, 17)
+    assert output['sample_predictions'].shape[0] == 2
+    if prior_samples:
+        assert (predictions[1:] - predictions[:1]).abs().max().item() > 0
+    else:
+        mean_prediction = model(data, is_eval=True, latent_mode='prior_latent_mean')['points_pred']
+        torch.testing.assert_close(predictions[0], mean_prediction)
+
+    terms = {}
+    _, metrics = probability_loss(output, data['points_gt'], model.probability, 2, gradient_terms=terms)
+    expected_mse = (predictions.mean(0) - data['points_gt']).square().mean()
+    torch.testing.assert_close(metrics['mse_raw_prior'], expected_mse)
+    bias = model.prior_head.net[-1].bias
+    mean_grad, scale_grad = torch.autograd.grad(terms['prior_reconstruction'], bias)[0].chunk(2)
+    assert torch.isfinite(mean_grad).all() and mean_grad.abs().sum().item() > 0
+    assert torch.isfinite(scale_grad).all()
+    assert (scale_grad.abs().sum().item() > 0) == (prior_samples > 0)
+
+
+def test_prior_mc_mean_loss_and_patch_regularizers_under_autocast():
+    cfg = resolve_probability({'mode': 'gt_cvae', 'prior_reconstruction_weight': .1,
+                               'prior_reconstruction_samples': 2, 'tv_weight': .01,
+                               'ssim_weight': .02, 'ssim_window': 2,
+                               'reconstruction': {'likelihood': 'mse'}})
+    target = torch.zeros(2, 1, 3)
+    patch_target = torch.linspace(.1, .9, 54).reshape(2, 1, 27)
+    patches = torch.stack((.9 * patch_target, patch_target.flip(-1))).bfloat16().requires_grad_()
+    zeros = torch.zeros(2, 1)
+    output = {'sample_predictions': target[None].expand(2, -1, -1, -1),
+              'prior_sample_predictions': torch.stack((target, target + 2)),
+              'patch_predictions': patches,
+              'kl_infos': [dict(mu_p_g=zeros, logvar_p_g=zeros, mu_q_g=zeros, logvar_q_g=zeros)]}
+    expected_ssim = torch.stack([ssim3d_loss(sample.float(), patch_target, window=2)
+                                 for sample in patches.detach()]).mean()
+    expected_tv = tv3d_loss(patches.detach().float())
+
+    with torch.autocast('cpu', dtype=torch.bfloat16):
+        loss, metrics = probability_loss(output, target, cfg, 2000, patch_target=patch_target)
+    assert metrics['mse_raw_prior'] == 1.
+    assert metrics['weighted_prior_reconstruction'].item() == pytest.approx(.1)
+    torch.testing.assert_close(metrics['weighted_ssim'], .02 * expected_ssim)
+    torch.testing.assert_close(metrics['weighted_tv'], .01 * expected_tv)
+    torch.testing.assert_close(loss, .1 + .02 * expected_ssim + .01 * expected_tv)
+    loss.backward()
+    assert torch.isfinite(patches.grad).all() and patches.grad.abs().sum() > 0
 
 
 def test_sparse_information_isolation_dense_sensitivity_and_permutation():
@@ -336,12 +406,44 @@ def test_raw_effective_freebits_and_configured_oracle():
             'kl_infos':[{k:z for k in ('mu_p_g','mu_q_g','logvar_p_g','logvar_q_g')}]}
     _,metrics=probability_loss(output,torch.zeros(2,1,3),cfg,2000)
     assert metrics['KL_g_raw']==0 and metrics['KL_g_effective']==32
+    assert metrics['KL_g_penalty'] == 0 and metrics['weighted_kl'] == 0
+    assert metrics['KL_g_active_fraction'] == 0
     with tiny_model() as model:
         model.eval()
         model.probability['evaluation']['estimator']='dense_posterior_mean'
         with pytest.raises(ValueError,match='oracle'):
             predict_volume(model,paired_data(),7)
         assert predict_volume(model,paired_data(),7,oracle=True).shape==(2,1,17)
+
+
+@pytest.mark.parametrize('order, active_fraction, penalty', [
+    ('per_case', .25, .75),
+    ('batch_mean', .5, .5),
+])
+def test_delayed_kl_warmup_and_free_bits_penalty(order, active_fraction, penalty):
+    cfg = resolve_probability({'reconstruction': {'likelihood': 'mse'},
+                               'kl': {'delay_epochs': 150, 'warmup_steps': 500,
+                                      'beta_final': .02, 'free_bits': .5, 'free_bits_order': order}})
+    zeros = torch.zeros(2, 2)
+    target = torch.zeros(2, 1, 3)
+    output = {'sample_predictions': target[None],
+              'kl_infos': [dict(mu_p_g=zeros, logvar_p_g=zeros, logvar_q_g=zeros,
+                                mu_q_g=torch.tensor([[0., 2.], [1., 0.]], requires_grad=True))]}
+    kl_start_step = 55350
+    for step, start, expected_beta in ((55349, None, 0.), (55350, kl_start_step, 0.),
+                                       (55600, kl_start_step, .01), (55850, kl_start_step, .02)):
+        loss, metrics = probability_loss(output, target, cfg, step, kl_start_step=start)
+        assert metrics['kl_delay_active'] == (start is None)
+        assert metrics.get('kl_warmup_step') == (step - start if start is not None else None)
+        assert metrics['warmup_beta'] == expected_beta
+        assert metrics['KL_g_raw'] == 1.25
+        assert metrics['KL_g_active_fraction'] == active_fraction
+        assert metrics['KL_g_effective'] == penalty + 1.
+        assert metrics['KL_g_penalty'] == penalty
+        assert loss.item() == pytest.approx(expected_beta * penalty)
+        gradient = torch.autograd.grad(loss, output['kl_infos'][0]['mu_q_g'])[0]
+        assert gradient[1, 0] == 0  # At or below the free-bits threshold.
+        assert gradient[0, 1].item() == pytest.approx(expected_beta)
 
 
 def test_mean_code_control_and_equal_context_dense_sanity():
