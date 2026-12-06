@@ -1,0 +1,100 @@
+\relax 
+\emailauthor{author.one@example.edu}{Author One\corref {cor1}}
+\Newlabel{cor1}{1}
+\citation{schulze2011artefacts}
+\citation{sidky2008tv}
+\citation{feldkamp1984,pan2013illposed}
+\Newlabel{aff1}{a}
+\citation{chen2017redcnn,wang2022interpolation,wu2021drone}
+\citation{li2023heal,chan2023attention}
+\citation{shi2024implicit}
+\citation{du2024dper,tian2025selfprior}
+\citation{zhang20243dgrct}
+\citation{li2025r2gaussian}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{2}{}\protected@file@percent }
+\newlabel{sec:intro}{{1}{2}{}{section.1}{}}
+\citation{schulze2011artefacts}
+\citation{feldkamp1984,sun2025waveletsparse}
+\citation{mueller2000sart,chee2019mcsart}
+\citation{biguri2025advancing,lu2025deepresnet}
+\citation{liang2018projection}
+\citation{sidky2008tv,bredies2010tgv,chen2008pics}
+\citation{chen2017redcnn,wang2022interpolation,wu2021drone,han2024hierarchical}
+\citation{li2023heal,chan2023attention}
+\citation{shi2024implicit,tian2025selfprior,wu2025neuralfield,du2024dper}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{3}{}\protected@file@percent }
+\newlabel{sec:rel}{{2}{3}{}{section.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}3D CBCT Reconstruction}{3}{}\protected@file@percent }
+\newlabel{sec:rel:cbct}{{2.1}{3}{}{subsection.2.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Sparse Reconstruction for 3D CBCT}{3}{}\protected@file@percent }
+\newlabel{sec:rel:sparse}{{2.2}{3}{}{subsection.2.2}{}}
+\citation{kerbl20233dgs}
+\citation{zhang20243dgrct}
+\citation{li2025r2gaussian}
+\citation{zhang20243dgrct,li2025r2gaussian}
+\citation{li2025r2gaussian}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}3D Gaussian-based CBCT Reconstruction}{4}{}\protected@file@percent }
+\newlabel{sec:rel:3dgaussian}{{2.3}{4}{}{subsection.2.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Method: CVAE-Gaussian framework}{4}{}\protected@file@percent }
+\newlabel{sec:method}{{3}{4}{}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}基于多头注意力的3D高斯初始特征初始化}{4}{}\protected@file@percent }
+\newlabel{sec:method:multiview}{{3.1}{4}{}{subsection.3.1}{}}
+\newlabel{sec:method:backbone}{{3.1}{4}{}{subsection.3.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces 基于多头注意力与FDK反投影的3D高斯初始特征初始化模块。 UNet下采样末端三层特征分别经FDK反投影得到粗糙三维体特征图， 经3D卷积提取基础体特征后展平为token序列，输入多头自注意力模块， 建模不同解剖区域间的长程关联，使每个高斯基元的初始特征能够感知全局上下文信息； 注意力模块输出特征经由MLP映射，生成全套初始3D高斯参数： 高斯中心 $\boldsymbol  {\mu }$、协方差对应的尺度参数 $\boldsymbol  {s}$、 旋转参数 $\boldsymbol  {q}$ 以及体特征向量 $\boldsymbol  {f}$。}}{5}{}\protected@file@percent }
+\newlabel{fig:multiview}{{1}{5}{}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}CVAE潜空间分布对齐引导的高斯优化}{5}{}\protected@file@percent }
+\newlabel{sec:method:CVAE}{{3.2}{5}{}{subsection.3.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}FiLM 调制 Anchor 特征}{6}{}\protected@file@percent }
+\newlabel{sec:method:FiLM}{{3.3}{6}{}{subsection.3.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Training Objective}{7}{}\protected@file@percent }
+\newlabel{sec:method:loss}{{3.4}{7}{}{subsection.3.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}多约束联合损失函数}{7}{}\protected@file@percent }
+\citation{setio2017luna16}
+\citation{lin2024difgaussian}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Experiments}{8}{}\protected@file@percent }
+\newlabel{sec:exp}{{4}{8}{}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Data and Protocol}{8}{}\protected@file@percent }
+\newlabel{sec:exp:protocol}{{4.1}{8}{}{subsection.4.1}{}}
+\citation{lin2024difgaussian}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Reconstruction quality on LUNA16 (six sparse views). Final refers to the epoch-400 protocol model; best-eval reports the best PSNR checkpoint over the 20 evaluation nodes. All probabilistic numbers use the deployment-side estimator (prior MC mean, $N{=}8$), which never touches dense views or ground truth.}}{9}{}\protected@file@percent }
+\newlabel{tab:results}{{1}{9}{}{table.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Implementation Details}{9}{}\protected@file@percent }
+\newlabel{sec:exp:impl}{{4.2}{9}{}{subsection.4.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Main Results}{9}{}\protected@file@percent }
+\newlabel{sec:exp:main}{{4.3}{9}{}{subsection.4.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Ablations}{10}{}\protected@file@percent }
+\newlabel{sec:exp:ablation}{{4.4}{10}{}{subsection.4.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Conclusion}{10}{}\protected@file@percent }
+\newlabel{sec:conclusion}{{5}{10}{}{section.5}{}}
+\citation{setio2017luna16}
+\bibstyle{elsarticle-num}
+\bibdata{refs}
+\bibcite{schulze2011artefacts}{{1}{}{{}}{{}}}
+\bibcite{sidky2008tv}{{2}{}{{}}{{}}}
+\bibcite{feldkamp1984}{{3}{}{{}}{{}}}
+\bibcite{pan2013illposed}{{4}{}{{}}{{}}}
+\bibcite{chen2017redcnn}{{5}{}{{}}{{}}}
+\bibcite{wang2022interpolation}{{6}{}{{}}{{}}}
+\bibcite{wu2021drone}{{7}{}{{}}{{}}}
+\bibcite{li2023heal}{{8}{}{{}}{{}}}
+\bibcite{chan2023attention}{{9}{}{{}}{{}}}
+\bibcite{shi2024implicit}{{10}{}{{}}{{}}}
+\bibcite{du2024dper}{{11}{}{{}}{{}}}
+\bibcite{tian2025selfprior}{{12}{}{{}}{{}}}
+\bibcite{zhang20243dgrct}{{13}{}{{}}{{}}}
+\bibcite{li2025r2gaussian}{{14}{}{{}}{{}}}
+\bibcite{sun2025waveletsparse}{{15}{}{{}}{{}}}
+\bibcite{mueller2000sart}{{16}{}{{}}{{}}}
+\bibcite{chee2019mcsart}{{17}{}{{}}{{}}}
+\bibcite{biguri2025advancing}{{18}{}{{}}{{}}}
+\bibcite{lu2025deepresnet}{{19}{}{{}}{{}}}
+\bibcite{liang2018projection}{{20}{}{{}}{{}}}
+\bibcite{bredies2010tgv}{{21}{}{{}}{{}}}
+\bibcite{chen2008pics}{{22}{}{{}}{{}}}
+\bibcite{han2024hierarchical}{{23}{}{{}}{{}}}
+\bibcite{wu2025neuralfield}{{24}{}{{}}{{}}}
+\bibcite{kerbl20233dgs}{{25}{}{{}}{{}}}
+\bibcite{setio2017luna16}{{26}{}{{}}{{}}}
+\bibcite{lin2024difgaussian}{{27}{}{{}}{{}}}
+\providecommand\NAT@force@numbers{}\NAT@force@numbers
+\gdef \@abspage@last{15}

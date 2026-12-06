@@ -1,0 +1,190 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{schulze2011artefacts}
+R.~Schulze, U.~Heil, D.~Gross, D.~D. Bruellmann, E.~Dranischnikow,
+  U.~Schwanecke, E.~Schoemer, Artefacts in {CBCT}: a review, Dentomaxillofacial
+  Radiology 40~(5) (2011) 265--273.
+\newblock \href {https://doi.org/10.1259/dmfr/30642039}
+  {\path{doi:10.1259/dmfr/30642039}}.
+
+\bibitem{sidky2008tv}
+E.~Y. Sidky, X.~Pan, Image reconstruction in circular cone-beam computed
+  tomography by constrained, total-variation minimization, Physics in Medicine
+  and Biology 53~(17) (2008) 4777--4807.
+\newblock \href {https://doi.org/10.1088/0031-9155/53/17/021}
+  {\path{doi:10.1088/0031-9155/53/17/021}}.
+
+\bibitem{feldkamp1984}
+L.~A. Feldkamp, L.~C. Davis, J.~W. Kress, Practical cone-beam algorithm,
+  Journal of the Optical Society of America A 1~(6) (1984) 612--619.
+\newblock \href {https://doi.org/10.1364/JOSAA.1.000612}
+  {\path{doi:10.1364/JOSAA.1.000612}}.
+
+\bibitem{pan2013illposed}
+X.~Pan, E.~Y. Sidky, Ill-posed inverse problems in x-ray computed tomography,
+  Inverse Problems 29~(10) (2013) 104008.
+\newblock \href {https://doi.org/10.1088/0266-5611/29/10/104008}
+  {\path{doi:10.1088/0266-5611/29/10/104008}}.
+
+\bibitem{chen2017redcnn}
+H.~Chen, Y.~Zhang, M.~K. Kalra, F.~Lin, Y.~Chen, P.~Liao, J.~Zhou, G.~Wang,
+  Low-dose ct with a residual encoder-decoder cnn (red-cnn), arXiv preprint
+  arXiv:1702.00288 (2017).
+\newblock \href {https://doi.org/10.48550/arXiv.1702.00288}
+  {\path{doi:10.48550/arXiv.1702.00288}}.
+
+\bibitem{wang2022interpolation}
+Y.~Wang, L.~Chao, W.~Shan, H.~Zhang, Z.~Wang, Q.~Li, Improving the quality of
+  sparse-view cbct via reconstruction-friendly interpolation network, in:
+  Proceedings of the Asian Conference on Computer Vision (ACCV), 2022, pp.
+  1234--1250.
+
+\bibitem{wu2021drone}
+W.~Wu, D.~Hu, C.~Niu, H.~Yu, V.~Vardhanabhuti, G.~Wang, Drone: Dual-domain
+  residual-based optimization network for sparse-view ct reconstruction, IEEE
+  Transactions on Medical Imaging 40~(11) (2021) 3002--3014.
+\newblock \href {https://doi.org/10.1109/TMI.2021.3078067}
+  {\path{doi:10.1109/TMI.2021.3078067}}.
+
+\bibitem{li2023heal}
+G.~Li, Z.~Deng, Y.~Ge, S.~Luo, Heal: High-frequency enhanced and
+  attention-guided learning network for sparse-view ct reconstruction,
+  Bioengineering 10~(7) (2023).
+\newblock \href {https://doi.org/10.3390/bioengineering10070832}
+  {\path{doi:10.3390/bioengineering10070832}}.
+
+\bibitem{chan2023attention}
+Y.~Chan, X.~Liu, T.~Wang, J.~Dai, Y.~Xie, X.~Liang, An attention-based deep
+  convolutional neural network for ultra-sparse-view ct reconstruction,
+  Computers in Biology and Medicine 159 (2023) 106872.
+\newblock \href {https://doi.org/10.1016/j.compbiomed.2023.106872}
+  {\path{doi:10.1016/j.compbiomed.2023.106872}}.
+
+\bibitem{shi2024implicit}
+J.~Shi, J.~Zhu, D.~M. Pelt, K.~J. Batenburg, M.~B. Blaschko, Implicit neural
+  representations for robust joint sparse-view ct reconstruction, arXiv
+  preprint arXiv:2405.02509 (2024).
+\newblock \href {https://doi.org/10.48550/arXiv.2405.02509}
+  {\path{doi:10.48550/arXiv.2405.02509}}.
+
+\bibitem{du2024dper}
+C.~Du, X.~Lin, Q.~Wu, X.~Tian, Y.~Zhang, Dper: Diffusion prior driven neural
+  representation for limited angle and sparse view ct reconstruction, arXiv
+  preprint arXiv:2404.17890 (2024).
+\newblock \href {https://doi.org/10.48550/arXiv.2404.17890}
+  {\path{doi:10.48550/arXiv.2404.17890}}.
+
+\bibitem{tian2025selfprior}
+X.~Tian, L.~Chen, Q.~Wu, C.~Du, J.~Shi, H.~Wei, Y.~Zhang, Unsupervised
+  self-prior embedding neural representation for iterative sparse-view ct
+  reconstruction, arXiv preprint arXiv:2502.05445 (2025).
+\newblock \href {https://doi.org/10.48550/arXiv.2502.05445}
+  {\path{doi:10.48550/arXiv.2502.05445}}.
+
+\bibitem{zhang20243dgrct}
+Y.~Li, X.~Fu, H.~Li, S.~Zhao, R.~Jin, S.~K. Zhou, 3dgr-ct: Sparse-view {CT}
+  reconstruction with a 3d {G}aussian representation, Medical Image Analysis
+  103 (2025) 103585, arXiv:2312.15676.
+\newblock \href {https://doi.org/10.1016/j.media.2025.103585}
+  {\path{doi:10.1016/j.media.2025.103585}}.
+
+\bibitem{li2025r2gaussian}
+R.~Zha, T.~J. Lin, Y.~Cai, J.~Cao, Y.~Zhang, H.~Li, R$^2$-gaussian: Rectifying
+  radiative {G}aussian splatting for tomographic reconstruction, in: Advances
+  in Neural Information Processing Systems (NeurIPS), 2024, arXiv:2405.20693.
+
+\bibitem{sun2025waveletsparse}
+Y.~Sun, L.-S. Schneider, C.~Ye, M.~Gu, S.~Mei, S.~Bayer, A.~Maier, Learning
+  wavelet-sparse {FDK} for 3d cone-beam {CT} reconstruction, in: Proceedings of
+  the 18th International Meeting on Fully Three-Dimensional Image
+  Reconstruction in Radiology and Nuclear Medicine (Fully3D), Shanghai, China,
+  2025, arXiv:2505.13579.
+
+\bibitem{mueller2000sart}
+K.~Mueller, R.~Yagel, Rapid 3-{D} cone-beam reconstruction with the
+  simultaneous algebraic reconstruction technique ({SART}) using 2-{D} texture
+  mapping hardware, IEEE Transactions on Medical Imaging 19~(12) (2000)
+  1227--1237.
+\newblock \href {https://doi.org/10.1109/42.897815}
+  {\path{doi:10.1109/42.897815}}.
+
+\bibitem{chee2019mcsart}
+G.~Chee, D.~O'Connell, Y.~M. Yang, K.~Singhrao, D.~A. Low, J.~H. Lewis,
+  {McSART}: an iterative model-based, motion-compensated {SART} algorithm for
+  {CBCT} reconstruction, Physics in Medicine and Biology 64~(9) (2019) 095013.
+\newblock \href {https://doi.org/10.1088/1361-6560/ab07d6}
+  {\path{doi:10.1088/1361-6560/ab07d6}}.
+
+\bibitem{biguri2025advancing}
+A.~Biguri, S.~Mukherjee, X.~Zhao, X.~Liu, X.~Wang, R.~Yang, Y.~Du, Y.~Peng,
+  et~al., Advancing the frontiers of deep learning for low-dose {3D} cone-beam
+  {CT} reconstruction, IEEE Open Journal of Signal Processing (2025).
+\newblock \href {https://doi.org/10.1109/OJSP.2025.3593189}
+  {\path{doi:10.1109/OJSP.2025.3593189}}.
+
+\bibitem{lu2025deepresnet}
+K.~Lu, Z.~Zhang, L.~Ren, F.-F. Yin, Deep residual network-based projection
+  interpolation and post-processing techniques for thoracic patient {CBCT}
+  reconstruction, Medical Physics 52~(7) (2025) e17953.
+\newblock \href {https://doi.org/10.1002/mp.17953}
+  {\path{doi:10.1002/mp.17953}}.
+
+\bibitem{liang2018projection}
+K.~Liang, H.~Yang, Y.~Xing, Comparison of projection domain, image domain, and
+  comprehensive deep learning for sparse-view x-ray ct image reconstruction,
+  arXiv preprint arXiv:1804.04289 (2018).
+\newblock \href {https://doi.org/10.48550/arXiv.1804.04289}
+  {\path{doi:10.48550/arXiv.1804.04289}}.
+
+\bibitem{bredies2010tgv}
+K.~Bredies, K.~Kunisch, T.~Pock, Total generalized variation, SIAM Journal on
+  Imaging Sciences 3~(3) (2010) 492--526.
+\newblock \href {https://doi.org/10.1137/090769521}
+  {\path{doi:10.1137/090769521}}.
+
+\bibitem{chen2008pics}
+G.-H. Chen, J.~Tang, S.~Leng, Prior image constrained compressed sensing
+  (piccs): a method to accurately reconstruct dynamic ct images from highly
+  undersampled projection data sets, Medical Physics 35~(2) (2008) 660--663.
+\newblock \href {https://doi.org/10.1118/1.2836423}
+  {\path{doi:10.1118/1.2836423}}.
+
+\bibitem{han2024hierarchical}
+Y.~Han, Hierarchical decomposed dual-domain deep learning for sparse-view ct
+  reconstruction, arXiv preprint arXiv:2501.05093 (2024).
+\newblock \href {https://doi.org/10.48550/arXiv.2501.05093}
+  {\path{doi:10.48550/arXiv.2501.05093}}.
+
+\bibitem{wu2025neuralfield}
+J.~Wu, J.~Lin, Y.~Pan, X.~Jiang, X.~Li, H.~Meng, Y.~Luo, L.~Yang, Z.~Li,
+  Cascaded frequency-encoded multi-scale neural fields for sparse-view ct
+  reconstruction, IEEE Transactions on Computational Imaging (2025).
+\newblock \href {https://doi.org/10.1109/TCI.2025.3562718}
+  {\path{doi:10.1109/TCI.2025.3562718}}.
+
+\bibitem{kerbl20233dgs}
+B.~Kerbl, G.~Kopanas, T.~Leimk{\"u}hler, G.~Drettakis, 3d gaussian splatting
+  for real-time radiance field rendering, ACM Transactions on Graphics 42~(4)
+  (2023) 1--14.
+\newblock \href {https://doi.org/10.1145/3592433} {\path{doi:10.1145/3592433}}.
+
+\bibitem{setio2017luna16}
+A.~A.~A. Setio, A.~Traverso, T.~de~Bel, M.~S.~N. Berens, C.~van~den Bogaard,
+  P.~Cerello, et~al., Validation, comparison, and combination of algorithms for
+  automatic detection of pulmonary nodules in computed tomography images: The
+  {LUNA16} challenge, Medical Image Analysis 42 (2017) 1--13.
+
+\bibitem{lin2024difgaussian}
+Y.~Lin, H.~Wang, J.~Chen, X.~Li, Learning 3d {G}aussians for extremely
+  sparse-view cone-beam {CT} reconstruction, in: Medical Image Computing and
+  Computer Assisted Intervention (MICCAI), Springer, 2024, pp. 425--435,
+  arXiv:2407.01090.
+\newblock \href {https://doi.org/10.1007/978-3-031-72104-5_41}
+  {\path{doi:10.1007/978-3-031-72104-5_41}}.
+
+\end{thebibliography}

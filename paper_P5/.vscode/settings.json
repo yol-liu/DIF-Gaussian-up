@@ -1,0 +1,41 @@
+{
+  // LaTeX Workshop: full compile chain including bibtex
+  // xelatex (required by xeCJK) -> bibtex -> xelatex x2
+  "latex-workshop.latex.tools": [
+    {
+      "name": "xelatex",
+      "command": "xelatex",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "bibtex",
+      "command": "bibtex",
+      "args": [
+        "%DOCFILE%"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "xelatex > bibtex > xelatex*2",
+      "tools": [
+        "xelatex",
+        "bibtex",
+        "xelatex",
+        "xelatex"
+      ]
+    }
+  ],
+  // Use the first recipe as default for the build button
+  "latex-workshop.latex.recipe.default": "first",
+  // Clean aux files after build (keep .bbl so references persist)
+  "latex-workshop.latex.autoClean.run": "onBuilt",
+  "latex-workshop.latex.outDir": "%DIR%",
+  // PDF viewer: open in tab on the side
+  "latex-workshop.view.pdf.viewer": "tab"
+}

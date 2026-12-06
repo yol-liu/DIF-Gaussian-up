@@ -5,88 +5,123 @@
 \expandafter\ifx\csname href\endcsname\relax
   \def\href#1#2{#2} \def\path#1{#1}\fi
 
-\bibitem{kerbl2023gaussiansplats}
-B.~Kerbl, G.~Kopanas, T.~Leimk{\"u}hler, G.~Drettakis, 3d gaussian splatting
-  for real-time radiance field rendering, in: ACM SIGGRAPH, 2023.
-\newblock \href {https://doi.org/10.1145/3592433} {\path{doi:10.1145/3592433}}.
+\bibitem{mozzo1998dental}
+P.~Mozzo, C.~Procacci, A.~Tacconi, P.~T. Martini, I.~A. Andreis, A new volumetric {CT} machine for dental imaging based on the cone-beam technique: preliminary results, European Radiology 8~(9) (1998) 1558--1564.
+\newblock \href {https://doi.org/10.1007/s003300050586} {\path{doi:10.1007/s003300050586}}.
+
+\bibitem{jaffray2002igrt}
+D.~A. Jaffray, J.~H. Siewerdsen, J.~W. Wong, A.~A. Martinez, Flat-panel cone-beam computed tomography for image-guided radiation therapy, International Journal of Radiation Oncology, Biology, Physics 53~(5) (2002) 1337--1349.
+\newblock \href {https://doi.org/10.1016/S0360-3016(02)02884-5} {\path{doi:10.1016/S0360-3016(02)02884-5}}.
+
+\bibitem{daly2006intraoperative}
+M.~J. Daly, J.~H. Siewerdsen, D.~J. Moseley, D.~A. Jaffray, J.~C. Irish, Intraoperative cone-beam {CT} for guidance of head and neck surgery: Assessment of dose and image quality using a {C}-arm prototype, Medical Physics 33~(10) (2006) 3767--3780.
+\newblock \href {https://doi.org/10.1118/1.2349687} {\path{doi:10.1118/1.2349687}}.
+
+\bibitem{tuominen2013weightbearing}
+E.~K.~J. Tuominen, J.~Kankare, S.~K. Koskinen, K.~T. Mattila, Weight-bearing {CT} imaging of the lower extremity, American Journal of Roentgenology 200~(1) (2013) 146--148.
+\newblock \href {https://doi.org/10.2214/AJR.12.8481} {\path{doi:10.2214/AJR.12.8481}}.
+
+\bibitem{purdie2007lung}
+T.~G. Purdie, J.-P. Bissonnette, K.~Franks, A.~Bezjak, D.~Payne, F.~Sie, M.~B. Sharpe, D.~A. Jaffray, Cone-beam computed tomography for on-line image guidance of lung stereotactic radiotherapy: localization, verification, and intrafraction tumor position, International Journal of Radiation Oncology, Biology, Physics 68~(1) (2007) 243--252.
+\newblock \href {https://doi.org/10.1016/j.ijrobp.2006.12.022} {\path{doi:10.1016/j.ijrobp.2006.12.022}}.
+
+\bibitem{kincaid2018abdominal}
+R.~E. Kincaid, Jr., A.~E. Hertanto, Y.-C. Hu, A.~J. Wu, K.~A. Goodman, H.~D. Pham, E.~D. Yorke, Q.~Zhang, Q.~Chen, G.~S. Mageras, Evaluation of respiratory motion-corrected cone-beam {CT} at end expiration in abdominal radiotherapy sites: a prospective study, Acta Oncologica 57~(8) (2018) 1017--1024.
+\newblock \href {https://doi.org/10.1080/0284186X.2018.1427885} {\path{doi:10.1080/0284186X.2018.1427885}}.
+
+\bibitem{yan2012dose}
+H.~Yan, L.~Cervino, X.~Jia, S.~B. Jiang, \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC3352686/}{A comprehensive study on the relationship between the image quality and imaging dose in low-dose cone beam {CT}}, Physics in Medicine and Biology 57~(7) (2012) 2063--2080.
+\newblock \href {https://doi.org/10.1088/0031-9155/57/7/2063} {\path{doi:10.1088/0031-9155/57/7/2063}}.
+\newline\urlprefix\url{https://pmc.ncbi.nlm.nih.gov/articles/PMC3352686/}
+
+\bibitem{zhao2014sampling}
+Z.~Zhao, G.~J. Gang, J.~H. Siewerdsen, Noise, sampling, and the number of projections in cone-beam {CT} with a flat-panel detector, Medical Physics 41~(6) (2014) 061909.
+\newblock \href {https://doi.org/10.1118/1.4875688} {\path{doi:10.1118/1.4875688}}.
+
+\bibitem{theodorakou2012paediatric}
+C.~Theodorakou, A.~Walker, K.~Horner, R.~Pauwels, R.~Bogaerts, R.~Jacobs, {{The SEDENTEXCT Project Consortium}}, Estimation of paediatric organ and effective doses from dental cone beam {CT} using anthropomorphic phantoms, British Journal of Radiology 85~(1010) (2012) 153--160.
+\newblock \href {https://doi.org/10.1259/bjr/19389412} {\path{doi:10.1259/bjr/19389412}}.
+
+\bibitem{sidky2008tv}
+E.~Y. Sidky, X.~Pan, \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC2630711/}{Image reconstruction in circular cone-beam computed tomography by constrained, total-variation minimization}, Physics in Medicine and Biology 53~(17) (2008) 4777--4807.
+\newblock \href {https://doi.org/10.1088/0031-9155/53/17/021} {\path{doi:10.1088/0031-9155/53/17/021}}.
+\newline\urlprefix\url{https://pmc.ncbi.nlm.nih.gov/articles/PMC2630711/}
+
+\bibitem{feldkamp1984}
+L.~A. Feldkamp, L.~C. Davis, J.~W. Kress, \href{https://doi.org/10.1364/JOSAA.1.000612}{Practical cone-beam algorithm}, Journal of the Optical Society of America A 1~(6) (1984) 612--619.
+\newblock \href {https://doi.org/10.1364/JOSAA.1.000612} {\path{doi:10.1364/JOSAA.1.000612}}.
+\newline\urlprefix\url{https://doi.org/10.1364/JOSAA.1.000612}
+
+\bibitem{jin2017fbpconvnet}
+K.~H. Jin, M.~T. McCann, E.~Froustey, M.~Unser, \href{https://arxiv.org/abs/1611.03679}{Deep convolutional neural network for inverse problems in imaging}, IEEE Transactions on Image Processing 26~(9) (2017) 4509--4522.
+\newblock \href {https://doi.org/10.1109/TIP.2017.2713099} {\path{doi:10.1109/TIP.2017.2713099}}.
+\newline\urlprefix\url{https://arxiv.org/abs/1611.03679}
+
+\bibitem{guo2023sinogram}
+F.~Guo, B.~Yang, H.~Feng, W.~Zheng, L.~Yin, Z.~Yin, C.~Liu, \href{https://www.mdpi.com/2076-3417/13/20/11264}{An efficient sinogram domain fully convolutional interpolation network for sparse-view computed tomography reconstruction}, Applied Sciences 13~(20) (2023) 11264.
+\newblock \href {https://doi.org/10.3390/app132011264} {\path{doi:10.3390/app132011264}}.
+\newline\urlprefix\url{https://www.mdpi.com/2076-3417/13/20/11264}
+
+\bibitem{wu2021drone}
+W.~Wu, D.~Hu, C.~Niu, H.~Yu, V.~Vardhanabhuti, G.~Wang, \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC8591633/}{Drone: Dual-domain residual-based optimization network for sparse-view ct reconstruction}, IEEE Transactions on Medical Imaging 40~(11) (2021) 3002--3014.
+\newblock \href {https://doi.org/10.1109/TMI.2021.3078067} {\path{doi:10.1109/TMI.2021.3078067}}.
+\newline\urlprefix\url{https://pmc.ncbi.nlm.nih.gov/articles/PMC8591633/}
+
+\bibitem{zha2022naf}
+R.~Zha, Y.~Zhang, H.~Li, \href{https://arxiv.org/abs/2209.14540}{{NAF}: Neural attenuation fields for sparse-view {CBCT} reconstruction}, in: Medical Image Computing and Computer Assisted Intervention (MICCAI), 2022, pp. 442--452.
+\newblock \href {https://doi.org/10.1007/978-3-031-16446-0_42} {\path{doi:10.1007/978-3-031-16446-0_42}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2209.14540}
+
+\bibitem{cai2024saxnerf}
+Y.~Cai, J.~Wang, A.~Yuille, Z.~Zhou, A.~Wang, \href{https://openaccess.thecvf.com/content/CVPR2024/html/Cai_Structure-Aware_Sparse-View_X-ray_3D_Reconstruction_CVPR_2024_paper.html}{Structure-aware sparse-view {X}-ray 3d reconstruction}, in: Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2024, pp. 11174--11183.
+\newline\urlprefix\url{https://openaccess.thecvf.com/content/CVPR2024/html/Cai_Structure-Aware_Sparse-View_X-ray_3D_Reconstruction_CVPR_2024_paper.html}
+
+\bibitem{li2025r2gaussian}
+R.~Zha, T.~J. Lin, Y.~Cai, J.~Cao, Y.~Zhang, H.~Li, \href{https://proceedings.neurips.cc/paper_files/paper/2024/hash/4f550cb7b30b59553e50cd08a9dbf068-Abstract-Conference.html}{R$^2$-gaussian: Rectifying radiative {G}aussian splatting for tomographic reconstruction}, in: Advances in Neural Information Processing Systems (NeurIPS), 2024, arXiv:2405.20693.
+\newblock \href {https://doi.org/10.52202/079017-1427} {\path{doi:10.52202/079017-1427}}.
+\newline\urlprefix\url{https://proceedings.neurips.cc/paper_files/paper/2024/hash/4f550cb7b30b59553e50cd08a9dbf068-Abstract-Conference.html}
+
+\bibitem{zhang20243dgrct}
+Y.~Li, X.~Fu, H.~Li, S.~Zhao, R.~Jin, S.~K. Zhou, 3dgr-ct: Sparse-view {CT} reconstruction with a 3d {G}aussian representation, Medical Image Analysis 103 (2025) 103585, arXiv:2312.15676.
+\newblock \href {https://doi.org/10.1016/j.media.2025.103585} {\path{doi:10.1016/j.media.2025.103585}}.
+
+\bibitem{wu2025dgr}
+S.~Wu, Y.~Lu, Y.~Guo, W.~Ji, S.~Huang, F.~Yang, S.~Sirejiding, Q.~He, J.~Tong, Y.~Ji, Y.~Ding, H.~Lu, \href{https://openaccess.thecvf.com/content/ICCV2025/html/Wu_Discretized_Gaussian_Representation_for_Tomographic_Reconstruction_ICCV_2025_paper.html}{Discretized gaussian representation for tomographic reconstruction}, in: Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV), 2025, pp. 25073--25082.
+\newline\urlprefix\url{https://openaccess.thecvf.com/content/ICCV2025/html/Wu_Discretized_Gaussian_Representation_for_Tomographic_Reconstruction_ICCV_2025_paper.html}
 
 \bibitem{lin2024difgaussian}
-Y.~Lin, J.~Yang, Y.~Huang, et~al., {DIF-Gaussian}: Leveraging 3d gaussian
-  splatting for 3d cone-beam {CT} imaging, in: Medical Image Computing and
-  Computer Assisted Intervention (MICCAI), Springer, 2024.
+Y.~Lin, H.~Wang, J.~Chen, X.~Li, \href{https://papers.miccai.org/miccai-2024/448-Paper0250.html}{Learning 3d {G}aussians for extremely sparse-view cone-beam {CT} reconstruction}, in: Medical Image Computing and Computer Assisted Intervention (MICCAI), Springer, 2024, pp. 425--435, arXiv:2407.01090.
+\newblock \href {https://doi.org/10.1007/978-3-031-72104-5_41} {\path{doi:10.1007/978-3-031-72104-5_41}}.
+\newline\urlprefix\url{https://papers.miccai.org/miccai-2024/448-Paper0250.html}
 
-\bibitem{song2021scorebased}
-Y.~Song, J.~Sohl-Dickstein, D.~P. Kingma, A.~Kumar, S.~Ermon, B.~Poole,
-  Score-based generative modeling through stochastic differential equations,
-  in: International Conference on Learning Representations (ICLR), 2021.
-
-\bibitem{mildenhall2020nerf}
-B.~Mildenhall, P.~P. Srinivasan, M.~Tancik, J.~T. Barron, R.~Ramamoorthi,
-  R.~Ng, {NeRF}: Representing scenes as neural radiance fields for view
-  synthesis, in: European Conference on Computer Vision (ECCV), 2020.
-
-\bibitem{kingma2014vae}
-D.~P. Kingma, M.~Welling, Auto-encoding variational bayes, in: International
-  Conference on Learning Representations (ICLR), 2014.
+\bibitem{xia2026p2gaussian}
+J.~Xia, J.~Ma, B.~Ouyang, X.~Huang, Y.~Xu, Z.~Piao, \href{https://arxiv.org/abs/2610.39359}{P$^2$-gaussian: Prior-driven and projection-guided gaussian splatting for sparse-view cone-beam {CT} reconstruction}, arXiv preprint arXiv:2610.39359 (2026).
+\newline\urlprefix\url{https://arxiv.org/abs/2610.39359}
 
 \bibitem{sohn2015cvae}
-K.~Sohn, H.~Lee, X.~Yan, Learning structured output representation using deep
-  conditional generative models, in: Advances in Neural Information Processing
-  Systems (NeurIPS), 2015.
+K.~Sohn, H.~Lee, X.~Yan, \href{https://papers.nips.cc/paper_files/paper/2015/hash/8d55a249e6baa5c06772297520da2051-Abstract.html}{Learning structured output representation using deep conditional generative models}, in: Advances in Neural Information Processing Systems (NeurIPS), 2015.
+\newline\urlprefix\url{https://papers.nips.cc/paper_files/paper/2015/hash/8d55a249e6baa5c06772297520da2051-Abstract.html}
 
-\bibitem{bowman2016generating}
-S.~R. Bowman, L.~Vilnis, O.~Vinyals, A.~M. Dai, R.~Jozefowicz, S.~Bengio,
-  Generating sentences from a continuous space, in: Conference on Computational
-  Natural Language Learning (CoNLL), 2016.
+\bibitem{hoffman2023probnerf}
+M.~D. Hoffman, T.~A. Le, P.~Sountsov, C.~Suter, B.~Lee, V.~K. Mansinghka, R.~A. Saurous, \href{https://proceedings.mlr.press/v206/hoffman23a.html}{{ProbNeRF}: Uncertainty-aware inference of 3d shapes from 2d images}, in: Proceedings of the 26th International Conference on Artificial Intelligence and Statistics, Vol. 206 of Proceedings of Machine Learning Research, 2023, pp. 10425--10444.
+\newline\urlprefix\url{https://proceedings.mlr.press/v206/hoffman23a.html}
 
-\bibitem{lucas2019donot}
-J.~Lucas, G.~Tucker, R.~Grosse, M.~Norouzi, Don't blame the {ELBO}! a linear
-  {VAE} perspective on posterior collapse, in: Advances in Neural Information
-  Processing Systems (NeurIPS), 2019.
+\bibitem{perez2018film}
+E.~Perez, F.~Strub, H.~de~Vries, V.~Dumoulin, A.~Courville, {FiLM}: Visual reasoning with a general conditioning layer, in: Proceedings of the AAAI Conference on Artificial Intelligence, Vol.~32, 2018, pp. 3942--3951.
+\newblock \href {https://doi.org/10.1609/aaai.v32i1.11671} {\path{doi:10.1609/aaai.v32i1.11671}}.
 
-\bibitem{kingma2016freebits}
-D.~P. Kingma, T.~Salimans, R.~Jozefowicz, X.~Chen, I.~Sutskever, M.~Welling,
-  Improved variational inference with inverse autoregressive flow, in: Advances
-  in Neural Information Processing Systems (NeurIPS), 2016.
+\bibitem{mildenhall2020nerf}
+B.~Mildenhall, P.~P. Srinivasan, M.~Tancik, J.~T. Barron, R.~Ramamoorthi, R.~Ng, \href{https://arxiv.org/abs/2003.08934}{{NeRF}: Representing scenes as neural radiance fields for view synthesis}, in: European Conference on Computer Vision (ECCV), 2020, pp. 405--421.
+\newblock \href {https://doi.org/10.1007/978-3-030-58452-8_24} {\path{doi:10.1007/978-3-030-58452-8_24}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2003.08934}
 
-\bibitem{zhao2019infovae}
-S.~Zhao, J.~Song, S.~Ermon, {InfoVAE}: Balancing learning and inference in
-  variational autoencoders, in: AAAI Conference on Artificial Intelligence,
-  2019.
-
-\bibitem{dieng2019avoiding}
-A.~B. Dieng, Y.~Kim, A.~M. Rush, D.~M. Blei, Avoiding latent variable collapse
-  with generative skip models, in: International Conference on Artificial
-  Intelligence and Statistics (AISTATS), 2019.
-
-\bibitem{garnelo2018neural}
-M.~Garnelo, D.~Rosenbaum, C.~J. Maddison, T.~Ramalho, D.~Saxton, M.~Shanahan,
-  Y.~W. Teh, D.~J. Rezende, S.~M.~A. Eslami, Conditional neural processes, in:
-  International Conference on Machine Learning (ICML), 2018.
-
-\bibitem{garnelo2018latent}
-M.~Garnelo, J.~Schwarz, D.~Rosenbaum, F.~Viola, D.~J. Rezende, S.~M.~A. Eslami,
-  Y.~W. Teh, Neural processes, arXiv preprint arXiv:1807.01622 (2018).
-
-\bibitem{gordon2019convolutional}
-J.~Gordon, W.~P. Bruinsma, A.~Y.~K. Foong, J.~Requeima, Y.~Dubois, R.~E.
-  Turner, Convolutional conditional neural processes, in: International
-  Conference on Learning Representations (ICLR), 2020.
-
-\bibitem{lakshminarayanan2017deep}
-B.~Lakshminarayanan, A.~Pritzel, C.~Blundell, Simple and scalable predictive
-  uncertainty estimation using deep ensembles, in: Advances in Neural
-  Information Processing Systems (NeurIPS), 2017.
-
-\bibitem{gal2016dropout}
-Y.~Gal, Z.~Ghahramani, Dropout as a bayesian approximation: Representing model
-  uncertainty in deep learning, in: International Conference on Machine
-  Learning (ICML), 2016.
+\bibitem{bhadra2021hallucinations}
+S.~Bhadra, V.~A. Kelkar, F.~J. Brooks, M.~A. Anastasio, \href{https://arxiv.org/abs/2012.00646}{On hallucinations in tomographic image reconstruction}, IEEE Transactions on Medical Imaging 40~(11) (2021) 3249--3260.
+\newblock \href {https://doi.org/10.1109/TMI.2021.3077857} {\path{doi:10.1109/TMI.2021.3077857}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2012.00646}
 
 \bibitem{setio2017luna16}
-A.~A.~A. Setio, A.~Traverso, T.~de~Bel, M.~S.~N. Berens, C.~van~den Bogaard,
-  P.~Cerello, et~al., Validation, comparison, and combination of algorithms for
-  automatic detection of pulmonary nodules in computed tomography images: The
-  {LUNA16} challenge, Medical Image Analysis 42 (2017) 1--13.
+A.~A.~A. Setio, A.~Traverso, T.~de~Bel, M.~S.~N. Berens, C.~van~den Bogaard, P.~Cerello, et~al., Validation, comparison, and combination of algorithms for automatic detection of pulmonary nodules in computed tomography images: The {LUNA16} challenge, Medical Image Analysis 42 (2017) 1--13.
+\newblock \href {https://doi.org/10.1016/j.media.2017.06.015} {\path{doi:10.1016/j.media.2017.06.015}}.
 
 \end{thebibliography}

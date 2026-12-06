@@ -7,8 +7,13 @@
 \documentclass[preprint,12pt]{elsarticle}
 
 %% Useful packages
-\usepackage[T1]{fontenc}
-\usepackage{lmodern}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
 \usepackage{amssymb}
 \usepackage{amsmath}
 \usepackage{booktabs}
@@ -21,6 +26,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning, fit, calc}
 \usepackage{listings}
+\usepackage[hidelinks]{hyperref}
 
 %% Allow LaTeX to stretch lines slightly to avoid paragraph-level overfull
 \setlength{\emergencystretch}{2em}
@@ -49,8 +55,8 @@
 \begin{frontmatter}
 
 %% Title, authors and addresses -----------------------------------------
-\title{GT-Conditioned Variational Gaussian Splatting for Sparse-View
-Cone-Beam CT Reconstruction}
+\title{Ground-Truth-Conditioned Variational Learning of 3D Gaussian Features
+for Sparse-View Cone-Beam CT Reconstruction}
 
 %% Authors (to be completed before submission)
 \author[aff1]{Author One\corref{cor1}}
@@ -82,12 +88,11 @@ Cone-Beam CT Reconstruction}
 \input{sections/conclusion}
 
 %% References ------------------------------------------------
-\section*{References}
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
 
 %% Key code snippets (GT encoder, posterior path, released config)
-\appendix
-\input{sections/appendix}
+% \appendix
+% \input{sections/appendix}
 
 \end{document}

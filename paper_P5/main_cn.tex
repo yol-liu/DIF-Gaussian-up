@@ -1,0 +1,107 @@
+%%
+%% Chinese draft (main_cn) prepared with the Elsevier elsarticle class
+%% for the journal Neurocomputing (Elsevier).
+%% Chinese blocks split from abstract.tex / sections/*.tex live in
+%% abstract_cn.tex and sections/*_cn.tex; this document compiles them
+%% into main_cn.pdf. The English version is main.tex -> main.pdf.
+%%
+\documentclass[preprint,12pt]{elsarticle}
+
+%% Useful packages
+%% Engine detection: pdflatex keeps the classic T1 setup;
+%% xelatex/lualatex add Unicode CJK fonts so the Chinese draft
+%% text (abstract, introduction, figures) renders correctly.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \usepackage{xeCJK}
+  \setCJKmainfont{SimSun}     % 宋体：正文中文
+  \setCJKsansfont{SimHei}     % 黑体：无衬线中文
+  \setCJKmonofont{FangSong}   % 仿宋：等宽中文
+\fi
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning, fit, calc}
+\usepackage{listings}
+
+%% Allow LaTeX to stretch lines slightly to avoid paragraph-level overfull
+\setlength{\emergencystretch}{2em}
+
+%% Listings style for the code snippets (appendix)
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{blue!60!black},
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{red!60!black},
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  frame=single,
+  breaklines=true,
+  captionpos=b,
+  aboveskip=8pt,
+  belowskip=6pt,
+  xleftmargin=1.6em,
+}
+
+\journal{Neurocomputing}
+
+\begin{document}
+
+\begin{frontmatter}
+
+%% Title, authors and addresses -----------------------------------------
+\title{Ground-Truth-Conditioned Variational Learning of 3D Gaussian Features
+for Sparse-View Cone-Beam CT Reconstruction}
+
+%% Authors (to be completed before submission)
+\author[aff1]{Author One\corref{cor1}}
+\ead{author.one@example.edu}
+\cortext[cor1]{Corresponding author}
+\author[aff1]{Author Two}
+\author[aff1]{Author Three}
+
+\affiliation[aff1]{organization={Department of Biomedical Engineering, Example University},
+            addressline={1 Example Road},
+            city={City},
+            postcode={000000},
+            state={},
+            country={Country}}
+
+%%
+%% Abstract / keywords are contained in abstract_cn.tex (independent file).
+%%
+\input{abstract_cn}
+
+\end{frontmatter}
+
+%% Table of contents -----------------------------------------
+%% Each numbered section below corresponds to one independent .tex file:
+%% _cn files hold the Chinese draft; sections without a _cn version
+%% (experiments, conclusion, appendix) stay in English for now.
+\input{sections/introduction_cn}
+\input{sections/related_work_cn}
+\input{sections/method_cn}
+\input{sections/experiments}
+\input{sections/conclusion}
+
+%% References ------------------------------------------------
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+%% Key code snippets (GT encoder, posterior path, released config)
+% \appendix
+% \input{sections/appendix}
+
+\end{document}

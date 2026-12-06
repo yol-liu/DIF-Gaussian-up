@@ -1,0 +1,21 @@
+\section{Related Work}
+\label{sec:rel}
+
+经典锥束 CT（CBCT）重建采用解析反演或受观测投影约束的迭代优化 \cite{feldkamp1984,sidky2008tv}。
+Feldkamp--Davis--Kress（FDK）算法通过近似滤波反投影从锥束投影恢复三维衰减体 \cite{feldkamp1984}。
+Yan 等在低剂量 CBCT 实验中发现，角度采样稀疏时，FDK 重建会出现明显的条纹伪影 \cite{yan2012dose}。
+对于数据不完备的圆轨道锥束采集，Sidky 和 Pan 在衰减值非负且投影残差不超过指定容差的约束下，最小化重建体的总变分 \cite{sidky2008tv}。
+
+监督式稀疏视角 CT 方法从图像域、投影域或两个域联合学习，以补偿投影欠采样 \cite{jin2017fbpconvnet,guo2023sinogram,wu2021drone}。
+FBPConvNet 利用残差卷积网络去除稀疏视角平行束 CT 滤波反投影图像中的伪影 \cite{jin2017fbpconvnet}。
+Guo 等先学习插值正弦图中缺失的投影视角，再执行滤波反投影 \cite{guo2023sinogram}。
+DRONE 将投影域和图像域的学习模块结合到迭代重建框架中 \cite{wu2021drone}。
+欠采样 MRI 的实验也揭示了学习型先验在分布偏移下的风险，Bhadra 等在重建训练分布之外的解剖数据时观察到虚假结构 \cite{bhadra2021hallucinations}。
+
+神经辐射场为基于坐标的场表示提供了思路，可在指定空间位置查询场景属性或体衰减值 \cite{mildenhall2020nerf,zha2022naf}。
+NeRF 利用空间密度和随视角变化的颜色，沿相机射线合成光学图像 \cite{mildenhall2020nerf}。
+针对 X 射线透射成像，NAF 通过匹配合成锥束投影与观测投影来拟合标量衰减场 \cite{zha2022naf}。
+SAX-NeRF 对 X 射线路径上各线段内采样点之间的结构关系进行建模 \cite{cai2024saxnerf}。
+DIF-Gaussian 结合从学习到的三维高斯锚点插值得到的特征与从输入投影采样的特征，估计查询位置的衰减系数 \cite{lin2024difgaussian}。
+ProbNeRF 学习光学场景场的概率分布，以表征有限观测带来的三维重建歧义 \cite{hoffman2023probnerf}。
+本文将这一概率建模思路用于稀疏视角 CBCT，根据观测投影估计神经衰减场的条件分布。

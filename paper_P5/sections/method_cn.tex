@@ -1,0 +1,164 @@
+%%
+%% Chapter 3: Method -- CVAE-Gaussian framework
+%% Independent file, included by ../main.tex
+%%
+
+\section{Method: CVAE-Gaussian framework}
+\label{sec:method}
+
+本文提出CVAE-Gaussian用于稀疏角CBCT重建，整体框架基于DIF-Gaussian基线进行扩展，
+主要包含三部分：基于多头注意力的3D高斯初始特征生成模块、CVAE潜空间分布对齐引导模块、
+联合多约束的损失函数设计。
+
+\subsection{基于多头注意力的3D高斯初始特征初始化}
+\label{sec:method:multiview}
+\label{sec:method:backbone}
+
+基线DIF-Gaussian在提取三维特征时，先将重建空间均匀划分为$12^3$个子空间，
+并在每个子空间中心初始化一个3D高斯；随后依托UNet瓶颈层1024通道、尺寸为$16\times16$的特征图，
+通过多视角融合方式得到三维特征。该初始化策略不借助反投影运算显式获取三维体特征，
+同时缺乏解剖结构间的长程依赖与上下文先验，在极稀疏视角条件下，初始高斯分布容易偏离真实解剖结构，
+使得后续参数优化易陷入局部最优。
+为缓解上述缺陷，本文引入多头注意力机制：对UNet下采样末端三层特征分别执行FDK反投影，
+得到粗糙三维体特征图，再基于该特征图完成编码，输出3D高斯参数（高斯中心、尺度、旋转、体特征等）。
+具体流程如图~\ref{fig:multiview}所示：UNet下采样最后三层特征依次经FDK反投影得到三维粗体特征图，利用3D卷积提取基础体特征；
+再将特征展平输入多头自注意力模块，建模不同解剖区域间的长程关联，使每个高斯基元的初始特征能够感知
+全局上下文信息。注意力模块输出特征经由MLP映射，生成全套初始3D高斯参数，包括高斯中心 
+$\boldsymbol{\mu}$、协方差对应的尺度参数 $\boldsymbol{s}$、旋转参数 $\boldsymbol{q}$ 
+以及体特征向量 $\boldsymbol{f}$。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/multiview.png}
+\caption{基于多头注意力与FDK反投影的3D高斯初始特征初始化模块。
+UNet下采样末端三层特征分别经FDK反投影得到粗糙三维体特征图，
+经3D卷积提取基础体特征后展平为token序列，输入多头自注意力模块，
+建模不同解剖区域间的长程关联，使每个高斯基元的初始特征能够感知全局上下文信息；
+注意力模块输出特征经由MLP映射，生成全套初始3D高斯参数：
+高斯中心 $\boldsymbol{\mu}$、协方差对应的尺度参数 $\boldsymbol{s}$、
+旋转参数 $\boldsymbol{q}$ 以及体特征向量 $\boldsymbol{f}$。}
+\label{fig:multiview}
+\end{figure}
+
+\subsection{CVAE潜空间分布对齐引导的高斯优化}
+\label{sec:method:CVAE}
+
+仅依靠投影保真约束的高斯优化在视角极度稀缺时逆问题病态性强，缺少解剖分布先验约束，
+重建过程容易出现密度漂移与解剖结构畸变。为此，本文引入条件变分自编码器（CVAE）
+构建潜空间分布对齐约束，利用全视角真值对应的解剖分布引导稀疏分支下3D高斯特征的迭代更新。
+
+CVAE 的输入为三维衰减体数据，编码器 $E_\phi(\cdot)$ 将体数据映射至低维潜空间 $\mathcal{Z}$。
+给定条件 $C$（稀疏投影经FDK得到的粗重建体）与全视角真值体 $Y$，CVAE 分为后验分支与先验分支，
+且两支编码器权重共享：
+\begin{align}
+\boldsymbol{\mu}_q, \boldsymbol{\sigma}_q &= E_\phi(C,Y), \quad \boldsymbol{z} \sim \mathcal{N}(\boldsymbol{\mu}_q, \mathrm{diag}(\boldsymbol{\sigma}_q^2)) \tag{1} \\
+\boldsymbol{\mu}_p, \boldsymbol{\sigma}_p &= E_\phi(C), \quad \boldsymbol{z}' \sim \mathcal{N}(\boldsymbol{\mu}_p, \mathrm{diag}(\boldsymbol{\sigma}_p^2)) \tag{2}
+\end{align}
+式中，$\boldsymbol{z}$ 为后验潜变量，服从后验分布 $q(\boldsymbol{z}|C,Y)$；
+$\boldsymbol{z}'$ 为先验潜变量，服从先验分布 $p(\boldsymbol{z}'|C)$。
+解码器 $D_\theta(\cdot)$ 以潜变量与条件粗重建体为输入，实现三维体重建：
+\begin{align}
+\hat{Y} &= D_\theta(\boldsymbol{z}, C) \tag{3} \\
+\hat{C} &= D_\theta(\boldsymbol{z}', C) \tag{4}
+\end{align}
+
+在3D高斯迭代优化阶段，优化目标驱动稀疏分支潜分布 $p(\boldsymbol{z}'|C)$ 向真值对应的后验分布 
+$q(\boldsymbol{z}|C,Y)$ 对齐，分布距离由KL散度刻画：
+\begin{equation}
+D_{\mathrm{KL}}\big(p(\boldsymbol{z}'|C) \parallel q(\boldsymbol{z}|C,Y)\big)
+= \int p(\boldsymbol{z}'|C)\log\frac{p(\boldsymbol{z}'|C)}{q(\boldsymbol{z}|C,Y)}\,\mathrm{d}\boldsymbol{z}'
+\end{equation}
+
+记当前迭代的3D高斯集合为 $\mathcal{G} = \{\boldsymbol{g}_i\}$，
+其中单个高斯 $\boldsymbol{g}_i = \{\boldsymbol{\mu}_i, \boldsymbol{s}_i, \boldsymbol{q}_i, \boldsymbol{f}_i\}$，$\boldsymbol{\mu}_i$ 
+为高斯中心，$\boldsymbol{s}_i$ 为尺度，$\boldsymbol{q}_i$ 为旋转四元数，
+$\boldsymbol{f}_i$ 为体特征向量。潜变量 $\boldsymbol{z}'$ 作为解剖先验条件，
+通过特征映射函数 $F(\cdot)$ 对高斯特征的更新方向施加约束：
+\begin{equation}
+\boldsymbol{f}_i^{(t+1)} = \boldsymbol{f}_i^{(t)} + \eta \cdot F\big(\boldsymbol{f}_i^{(t)}, \boldsymbol{z}'\big)
+\end{equation}
+其中 $t$ 为迭代步数，$\eta$ 为学习率。该约束引导高斯表征的三维衰减场 $V(\mathcal{G})$ 逼近真实解剖分布，
+而不只是单纯拟合有限观测投影：
+\begin{equation}
+V(\mathcal{G}) = \sum_{\boldsymbol{g}_i\in\mathcal{G}} \boldsymbol{f}_i \cdot \mathcal{N}(\boldsymbol{x};\boldsymbol{\mu}_i,\Sigma_i), \quad \Sigma_i = R(\boldsymbol{q}_i)\mathrm{diag}(\boldsymbol{s}_i)R(\boldsymbol{q}_i)^\top
+\end{equation}
+$R(\boldsymbol{q}_i)$ 为由四元数 $\boldsymbol{q}_i$ 得到的旋转矩阵，$\Sigma_i$ 为高斯协方差矩阵。
+
+不同于仅使用投影保真项的约束方式，本模块在高斯点动态增删、参数迭代的测试时优化流程中持续引入解剖流形约束，
+能够有效抑制解剖幻觉、密度漂移与局部结构畸变。
+
+
+\subsection{FiLM 调制 Anchor 特征}
+\label{sec:method:FiLM}
+
+在CVAE的优化框架中，后验潜变量采样是证据下界（ELBO）的核心组成部分，
+KL散度项 $D_{\mathrm{KL}}\big(q(\boldsymbol{z}|C,Y)\parallel p(\boldsymbol{z}'|C)\big)$ 
+驱动后验分布向先验分布对齐，后验潜变量 $\boldsymbol{z}$ 承载了来自全视角真值的解剖先验信息。
+为将该解剖先验高效注入3D高斯表征，本文采用特征线性调制（Feature-wise Linear Modulation, 
+FiLM）对高斯anchor特征进行调制，仅作用于高斯外观特征，不干扰高斯几何参数，
+实现解剖先验与高斯基元的解耦融合。
+
+设输入的anchor特征张量为 $\boldsymbol{f}_{\text{anchor}} \in \mathbb{R}^{B\times 1024\times 1728}$，
+其中 $B$ 为批次大小，1024为特征通道维度，1728为anchor高斯基元数量。
+FiLM模块以潜变量 $\boldsymbol{z}$ 作为条件输入，通过两层独立MLP分别
+生成通道级缩放因子 $\boldsymbol{\gamma}(\boldsymbol{z})$ 与偏移因子 
+$\boldsymbol{\beta}(\boldsymbol{z})$，调制过程定义为：
+\begin{equation}
+\boldsymbol{f}_{\text{mod}} = \boldsymbol{\gamma}(\boldsymbol{z}) \odot \boldsymbol{f}_{\text{anchor}} + \boldsymbol{\beta}(\boldsymbol{z})
+\end{equation}
+其中 $\odot$ 代表逐通道哈达玛乘积。该调制仅更新高斯的外观特征 $\boldsymbol{f}$，
+高斯几何参数，包括高斯中心 $\boldsymbol{\mu}$、协方差矩阵 $\Sigma$（由尺度 $\boldsymbol{s}$、
+旋转四元数 $\boldsymbol{q}$ 确定）、不透明度 $\alpha$ 保持不变：
+\begin{equation}
+\boldsymbol{\mu},\Sigma,\alpha \leftarrow \text{unchanged},\quad \boldsymbol{f} \leftarrow \boldsymbol{f}_{\text{mod}}
+\end{equation}
+
+这种解耦设计具备明确优势：高斯的空间位置、形态、覆盖范围由前序初始化与投影物理约束决定，
+保证成像几何一致性；而来自真值潜空间的解剖先验仅通过FiLM调制外观特征，调控每个高斯基元对应的X射线衰减响应。
+该方式避免了先验约束对高斯几何分布的过度干预，防止高斯空间分布被潜空间先验扭曲，
+同时将CVAE学到的解剖流形信息融入衰减场重建，辅助抑制解剖幻觉与密度漂移。
+
+
+\subsection{Training Objective}
+\label{sec:method:loss}
+\subsection{多约束联合损失函数}
+本文采用多约束联合优化策略，CVAE分支损失由KL散度正则项、先验重建损失以及后验重建损失共同组成，
+用于实现潜空间学习与解剖分布对齐。3D高斯对应的投影保真损失 $\mathcal{L}_{\mathrm{proj}}$ 
+为高斯渲染管线自带的物理约束，独立于CVAE分支损失，在训练过程中与CVAE损失协同优化。
+
+KL散度正则项用于度量先验分布与后验分布之间的距离，驱动稀疏分支对应的先验潜分布 
+$p(\boldsymbol{z}'|C)$ 向全视角真值引导的后验分布 $q(\boldsymbol{z}|C,Y)$ 靠拢，
+使CVAE学习到服从解剖规律的潜空间流形，为病态稀疏重建问题引入稳定的解剖先验约束，定义为：
+\begin{equation}
+\mathcal{L}_{\mathrm{KL}} = D_{\mathrm{KL}}\big(p(\boldsymbol{z}'|C) \parallel q(\boldsymbol{z}|C,Y)\big)
+\end{equation}
+
+后验重建损失约束后验分支的重建质量：后验潜变量 $\boldsymbol{z}$ 送入解码器得到重建体，
+与全视角真值体 $Y$ 计算重建误差，保证后验潜变量能够有效编码真值中的解剖结构与衰减信息：
+\begin{equation}
+\mathcal{L}_{\mathrm{rec,post}} = \big\|D_\theta(\boldsymbol{z}, C) - Y\big\|_2^2
+\end{equation}
+
+先验重建损失约束先验分支与稀疏输入条件的一致性：先验潜变量 $\boldsymbol{z}'$ 经解码器重建得到三维体，
+与FDK粗重建条件体 $C$ 计算误差，避免先验分支脱离稀疏投影对应的观测信息：
+\begin{equation}
+\mathcal{L}_{\mathrm{rec,prior}} = \big\|D_\theta(\boldsymbol{z}', C) - C\big\|_2^2
+\end{equation}
+
+CVAE分支总损失为上述三项损失的加权组合：
+\begin{equation}
+\mathcal{L}_{\mathrm{CVAE}} = \lambda_{\mathrm{KL}} \mathcal{L}_{\mathrm{KL}} + \lambda_{\mathrm{post}} \mathcal{L}_{\mathrm{rec,post}} + \lambda_{\mathrm{prior}} \mathcal{L}_{\mathrm{rec,prior}}
+\end{equation}
+式中 $\lambda_{\mathrm{KL}},\lambda_{\mathrm{post}},\lambda_{\mathrm{prior}}$ 为各项损失对应的平衡超参数。
+
+高斯端的投影保真损失将当前3D高斯集合 $\mathcal{G}$ 前向投影得到模拟投影，与稀疏观测投影 $X_{\mathrm{sparse}}$ 做L2保真约束：
+\begin{equation}
+\mathcal{L}_{\mathrm{proj}} = \big\|\mathcal{P}(\mathcal{G}) - X_{\mathrm{sparse}}\big\|_2^2
+\end{equation}
+
+最终整体联合损失函数为：
+\begin{equation}
+\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{proj}} + \mathcal{L}_{\mathrm{CVAE}}
+\end{equation}
+训练时，编码器 $E_\phi$ 与解码器 $D_\theta$ 的参数由 $\mathcal{L}_{\mathrm{CVAE}}$ 优化；
+潜变量 $\boldsymbol{z}'$ 输入FiLM模块完成高斯anchor特征调制，再结合高斯端投影保真损失，共同完成3D高斯衰减场的迭代优化。

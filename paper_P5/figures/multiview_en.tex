@@ -1,0 +1,15 @@
+% Replace the two Chinese annotations in the shared diagram for the English edition.
+\resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}
+    \node[anchor=south west,inner sep=0] (diagram) at (0,0)
+      {\includegraphics[width=590pt]{figures/multiview.png}};
+    \begin{scope}[x={(diagram.south east)},y={(diagram.north west)}]
+      \fill[white] (0.042,0.858) rectangle (0.135,0.895);
+      \fill[white] (0.162,0.858) rectangle (0.247,0.895);
+      \node[font=\sffamily\scriptsize,inner sep=0,anchor=east] at (0.134,0.876)
+        {Initialize Gaussians};
+      \node[font=\sffamily\scriptsize,inner sep=0,anchor=west] at (0.164,0.876)
+        {Anchor features (max)};
+    \end{scope}
+  \end{tikzpicture}%
+}

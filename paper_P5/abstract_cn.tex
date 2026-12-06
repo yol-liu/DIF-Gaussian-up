@@ -1,0 +1,21 @@
+%% ============================================================================
+%% Chinese abstract (independent file, included by main_cn.tex)
+%% ============================================================================
+
+\begin{abstract}
+稀疏角锥束计算机断层成像（CBCT）可降低辐射剂量并缩短采集时间，但严重的角度欠采样使高精度三维重建面临挑战。本文提出 CVAE-Gaussian，一种由真值引导的变分学习框架，利用三维高斯锚点提取体特征，并融合从观测投影中采样的二维特征，以估计体素位置的 X 射线衰减系数。训练时，条件变分自编码器对齐以参考衰减体为条件的后验分布与以稀疏视角为条件的先验分布。推理时，从稀疏视角先验中采样，估计各查询点的衰减均值和预测方差。在采用六幅模拟锥束投影的 LUNA16 基准上，CVAE-Gaussian 表现最好的一次运行取得 29.50\,dB 的 PSNR 和 0.868 的 SSIM，确定性主干网络的对应指标为 29.54\,dB 和 0.870。结果表明，变分特征学习在保持相近重建精度的同时，可提供逐点不确定性估计。
+\end{abstract}
+
+%% Research highlights
+\begin{highlights}
+\item 3D Gaussian anchors provide volumetric features for sparse-view CBCT
+\item Ground-truth-conditioned variational learning guides feature extraction
+\item Sparse-view prior sampling estimates pointwise predictive variance
+\end{highlights}
+
+%% Keywords
+\begin{keyword}
+Sparse-view CBCT reconstruction \sep 3D Gaussian features \sep
+conditional variational autoencoder \sep variational inference \sep
+uncertainty estimation
+\end{keyword}
