@@ -135,6 +135,30 @@ class GlobalLatent(nn.Module):
         return reparameterize(mu, logvar)
 
 
+class ResidualGaussianDelta(nn.Module):
+    """Zero-init delta head for residual posteriors: q = (mu_p + dmu, sigma_p * exp(dlogvar/2)).
+
+    Because dmu/dlogvar start at zero, q is exactly p at initialization and
+    KL(q||p) = 0.5 * (e^dlogvar - 1 - dlogvar + ||dmu||^2 / sigma_p^2): the KL term
+    only measures and penalizes the residual, i.e. the case-specific information the
+    prior cannot explain from the context alone.
+    """
+
+    def __init__(self, in_dim, latent_dim, hidden_dim=128):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, hidden_dim),
+            nn.SiLU(),
+            nn.Linear(hidden_dim, 2 * latent_dim),
+        )
+        nn.init.zeros_(self.net[-1].weight)
+        nn.init.zeros_(self.net[-1].bias)
+
+    def forward(self, features):
+        dmu, dlogvar = self.net(features).chunk(2, -1)
+        return dmu, dlogvar
+
+
 class LocalLatentGrid(nn.Module):
     '''
     Coarse 3D grid of local latents with top-down conditioning on z_g.

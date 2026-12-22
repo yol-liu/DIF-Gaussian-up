@@ -1,3 +1,4 @@
+import copy
 import os
 import shutil
 import argparse
@@ -5,7 +6,7 @@ import json
 import random
 import time
 import numpy as np
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import torch
 from torch import nn
@@ -162,7 +163,12 @@ if __name__ == '__main__':
 
     if args.dist:
         args.local_rank = int(os.environ["LOCAL_RANK"]) # Make it compatible with different versions of DDP
-        torch.distributed.init_process_group(backend='nccl' if args.device == 'cuda' else 'gloo')
+        # Rank0 validates alone at the epoch end (train.py:563) while the other rank
+        # blocks in broadcast_object_list. Under GPU contention (several concurrent
+        # trainings on this box) validation can exceed the default 10-minute NCCL
+        # timeout, which kills the whole run. Allow rank0 up to 2 hours for it.
+        torch.distributed.init_process_group(backend='nccl' if args.device == 'cuda' else 'gloo',
+                                             timeout=timedelta(hours=2))
         if args.device == 'cuda':
             torch.cuda.set_device(args.local_rank)
     rank = torch.distributed.get_rank() if args.dist else 0
@@ -357,7 +363,11 @@ if __name__ == '__main__':
         checkpoint = resume_checkpoint
         if 'optimizer' not in checkpoint:
             raise ValueError('Weights-only checkpoint cannot resume exactly; use --warm_start')
-        if checkpoint.get('config') != _cfg_to_dict(cfg):
+        # Checkpoints predating decoder_z used the learned latent path.
+        saved_config = copy.deepcopy(checkpoint.get('config'))
+        if isinstance(saved_config, dict) and isinstance(saved_config.get('model', {}).get('probabilistic'), dict):
+            saved_config['model']['probabilistic'].setdefault('decoder_z', 'learned')
+        if saved_config != _cfg_to_dict(cfg):
             raise ValueError('Exact resume requires the saved model/loss/data configuration')
         if len(checkpoint.get('rng_by_rank', [])) != (torch.distributed.get_world_size() if args.dist else 1):
             raise ValueError('Exact resume requires the saved world size')
@@ -412,8 +422,24 @@ if __name__ == '__main__':
 
             with torch.autocast(device_type=args.device.split(':')[0], enabled=args.amp):
                 if use_probability:
-                    pred = model(item, optimizer_step=global_step)
+                    patch_enabled = (float(loss_cfg.get('ssim_weight', 0.)) > 0
+                                     or float(loss_cfg.get('tv_weight', 0.)) > 0)
+                    model_input = dict(item)
+                    if patch_enabled and 'patch_points' in item:
+                        model_input['compute_patch_regularizers'] = True
+                    pred = model(model_input, optimizer_step=global_step)
                     loss, metrics = probability_loss(pred, item['points_gt'], probability_cfg, global_step)
+                    if 'patch_predictions' in pred:
+                        patch_pred = pred['patch_predictions'].mean(0)
+                        if float(loss_cfg.get('ssim_weight', 0.)) > 0:
+                            l_ssim = ssim3d_loss(patch_pred, item['patch_gt'],
+                                                 window=loss_cfg.get('ssim_window', 7))
+                            loss = loss + float(loss_cfg['ssim_weight']) * l_ssim
+                            metrics['L_ssim'] = l_ssim.detach()
+                        if float(loss_cfg.get('tv_weight', 0.)) > 0:
+                            l_tv = tv3d_loss(patch_pred)
+                            loss = loss + float(loss_cfg['tv_weight']) * l_tv
+                            metrics['L_tv'] = l_tv.detach()
                 elif use_latent:
                     pred = model(item, gt_volume=item.get('gt_volume'), sample_from='posterior')
                     terms = [elbo_loss(sample, item['points_gt'], info, loss_cfg,

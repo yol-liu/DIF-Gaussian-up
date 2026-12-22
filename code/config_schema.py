@@ -22,6 +22,7 @@ TRANSFORMER_DEFAULTS = {
     'point_chunk_size': 8192, 'residual_init': .001, 'fixed_radius_pixels': 1.,
     'footprint_min_pixels': .25, 'footprint_max_pixels': 2.,
     'residual_base': True, 'token_init': 'max',
+    'feature_source': 'pyramid',
     'view_update': False, 'view_update_neighbors': 16, 'view_update_radius_pixels': 2.,
     'coordinate_mode': 'legacy', 'sampling_mode': 'detector', 'shared_radius_mm': 8.,
 }
@@ -42,9 +43,21 @@ def resolve_transformer_config(config):
         raise ValueError('d_model must be >=4 and divisible by num_heads')
     if resolved['spatial_window'] % 2 != 1:
         raise ValueError('spatial_window must be odd')
+    feature_source = resolved['feature_source']
+    if feature_source not in ('pyramid', 'input', 'unet_output'):
+        raise ValueError('feature_source must be pyramid, input or unet_output')
     scales = resolved['feature_scales']
-    if not scales or len(set(scales)) != len(scales) or set(scales) - {4, 8, 16}:
-        raise ValueError('feature_scales must be unique members of [4,8,16]')
+    if feature_source in ('input', 'unet_output'):
+        # 仅单一全分辨率尺度的模式：所有 Gaussian 点特征只取自该层（'input'=输入层
+        # stem 64ch / 'unet_output'=UNet 输出层 out_ch 通道）的多视图融合
+        if scales != [1]:
+            raise ValueError(f"feature_source='{feature_source}' requires feature_scales=[1]")
+        if resolved['view_update']:
+            raise ValueError(f"feature_source='{feature_source}' cannot enable view_update: "
+                             "full-resolution pixel attention is not memory-feasible")
+    else:
+        if not scales or len(set(scales)) != len(scales) or set(scales) - {4, 8, 16}:
+            raise ValueError('feature_scales must be unique members of [4,8,16]')
     if resolved['samples_per_scale'] != 5:
         raise ValueError('Only center plus four neighbors is implemented')
     if not 0 <= resolved['dropout'] < 1 or not 0 < resolved['residual_init'] <= 1:
@@ -94,7 +107,7 @@ def validate_config(config):
     for section, allowed in MODEL_KEYS.items():
         if allowed is not None and section in config['model']:
             check_keys(config['model'][section], allowed, f'model.{section}')
-    check_keys(config['dataset'], {'root_dir', 'gs_res', 'structure_supervision', 'teacher_views', 'subset_mode', 'structure_target', 'paired_views', 'ssim_patch'}, 'dataset')
+    check_keys(config['dataset'], {'root_dir', 'gs_res', 'structure_supervision', 'teacher_views', 'subset_mode', 'structure_target', 'paired_views', 'ssim_patch', 'tv_patch_size'}, 'dataset')
     if 'probabilistic' in config['model']:
         from probabilistic_config import resolve_probability
         probability = resolve_probability(config['model']['probabilistic'])
@@ -146,7 +159,9 @@ def validate_config(config):
     if tv_weight < 0:
         raise ValueError('loss.tv_weight must be nonnegative')
     if tv_weight > 0 and ssim_patch < 2:
-        raise ValueError('loss.tv_weight > 0 requires dataset.ssim_patch >= 2')
+        tv_patch = config['dataset'].get('tv_patch_size', 8)
+        if not isinstance(tv_patch, int) or isinstance(tv_patch, bool) or tv_patch < 2:
+            raise ValueError('dataset.tv_patch_size must be an integer >= 2 when TV is enabled')
     if config['dataset'].get('subset_mode', 'uniform') not in ('uniform', 'nonuniform'):
         raise ValueError('Unsupported paired-view subset mode')
     anatomy = config['model'].get('anatomy', {})

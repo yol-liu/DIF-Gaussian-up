@@ -158,16 +158,31 @@ class ViewUpdate(nn.Module):
 
 
 class MultiViewGeometryEncoder(nn.Module):
-    def __init__(self, ds_channels, resolution, config):
+    def __init__(self, ds_channels, resolution, config, out_channels=None):
         super().__init__()
         self.config = config
         self.resolution = resolution
         self.scales = config['feature_scales']
         self.chunk_size = config['anchor_chunk_size']
         width = config['d_model']
-        channels = {4: 256, 8: 512, 16: ds_channels}
+        # 'pyramid'=瓶颈+前两层; 'input'=仅输入层(stem 64ch); 'unet_output'=仅UNet输出层(out_ch通道)
+        self.feature_source = config['feature_source']
+        if self.feature_source == 'input':
+            # 仅输入层模式：token 初始化与观测特征都只取全分辨率输入层
+            # （stem 输出 64ch），feature_scales 已被 config_schema 校验为 [1]
+            channels = {1: 64}
+            self.base_projection = nn.Linear(64, width)
+        elif self.feature_source == 'unet_output':
+            # 仅UNet输出层模式：token 初始化与观测特征都只取输出层 feats
+            # （out_ch 通道、全分辨率），feature_scales 已被 config_schema 校验为 [1]
+            if out_channels is None:
+                raise ValueError("feature_source='unet_output' requires out_channels (image_encoder.out_ch)")
+            channels = {1: out_channels}
+            self.base_projection = nn.Linear(out_channels, width)
+        else:
+            channels = {4: 256, 8: 512, 16: ds_channels}
+            self.base_projection = nn.Linear(ds_channels, width)
         self.feature_projections = nn.ModuleDict({str(scale): nn.Conv2d(channels[scale], width, 1) for scale in self.scales})
-        self.base_projection = nn.Linear(ds_channels, width)
         self.position_encoding = nn.Sequential(nn.Linear(3, width), nn.SiLU(), nn.Linear(width, width))
         self.ray_encoding = nn.Sequential(nn.Linear(8, width), nn.SiLU(), nn.Linear(width, width))
         self.scale_encoding = nn.Parameter(torch.empty(len(self.scales), width))
@@ -286,7 +301,12 @@ class MultiViewGeometryEncoder(nn.Module):
         geometry = GeometryAdapter(data)
         maps = {}
         for scale in self.scales:
-            feature_map = encoder_output['pyramid'][scale]
+            if self.feature_source == 'input':
+                feature_map = encoder_output['feats_input']
+            elif self.feature_source == 'unet_output':
+                feature_map = encoder_output['feats']
+            else:
+                feature_map = encoder_output['pyramid'][scale]
             projected = self.feature_projections[str(scale)](feature_map.flatten(0, 1))
             maps[scale] = projected.reshape(*feature_map.shape[:2], *projected.shape[1:])
         positions = geometry.position(anchors)

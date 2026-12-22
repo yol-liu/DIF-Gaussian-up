@@ -1,0 +1,119 @@
+# From-scratch gt_cvae with a RESIDUAL posterior: q = p + Δ(C, Y).
+# Recipe = P5_zforcing (the from-scratch port of the proven fine-tune
+# DIFG-6v_1105_ft_z_400 / 29.79 dB) with a single change:
+#   latent.residual_posterior: true
+#     - posterior heads replaced by a zero-init delta head:
+#         mu_q = mu_p + Δmu, logvar_q = logvar_p + Δlogvar
+#     - q ≡ p at initialization, so KL(q||p) = 0 exactly at step 0 and the KL
+#       term only measures/penalizes the case-specific residual the prior
+#       cannot explain from C (the failure mode of the independent-head CVAE
+#       was KL collapsing below the free-bits floor while mu_q ≈ mu_p stayed
+#       uninformative).
+#     - mu_p is now in the gradient path of the posterior branch (mu_q = mu_p + Δmu),
+#       so the prior is trained by both branches and the deployment branch
+#       (z = prior mean) benefits directly.
+#   Diagnostics: residual_l2 (per-step, from the loss) and
+#   posterior_delta_norm / posterior_delta_logvar_absmean (validation)
+#   track how much case-specific information the residual carries.
+# All other knobs keep the P5_zforcing recipe unchanged (single-variable ablation
+# against DIFG-6v_1119_0006_zforcing):
+#   z_forcing (z_point_proj zero-init injection + ctx_drop 0.2 after 2000 steps),
+#   KL: free_bits 0.05 (floor 3.2 nats), beta_final 0.02, warmup 500,
+#   prior_reconstruction_weight 0.2.
+model:
+  image_encoder:
+    out_ch: 128
+  point_decoder:
+    mlp_chs:
+    - 256
+    - 64
+    - 16
+    - 1
+    legacy_head: false
+  mask_fov: true
+  anchor_fusion: geometry_transformer
+  point_fusion: max
+  multiview_transformer:
+    feature_source: pyramid
+    d_model: 128
+    num_heads: 4
+    num_blocks: 2
+    feature_scales:
+    - 4
+    - 8
+    - 16
+    samples_per_scale: 5
+    spatial_window: 3
+    dropout: 0.0
+    anchor_chunk_size: 256
+    point_chunk_size: 8192
+    residual_init: 0.001
+    residual_base: false
+    token_init: max
+    fixed_radius_pixels: 1.0
+    footprint_min_pixels: 0.25
+    footprint_max_pixels: 2.0
+    anatomy:
+      enabled: false
+      guided_sampling: false
+      length_mm: 8.0
+      kappa: 4.0
+      sigma_floor_mm: 0.25
+      warmup_steps: 100
+      loss_weight: 0.01
+  gs:
+    t: 512
+    res: 12
+    p_dist_scaling: 1.0
+    o_scaling: 1.0
+    s_scaling: 0.3
+    knn_k: 3
+    shifted_center_knn: false
+    normalize_weights: false
+    covariance_jitter: 0.0
+  probabilistic:
+    mode: gt_cvae
+    objective: joint
+    normalization: groupnorm_anchor_instance
+    film_init_std: 0.001
+    train_samples: 1
+    prior_reconstruction_weight: 0.2
+    z_forcing:
+      enabled: true
+      ctx_drop_prob: 0.2
+      warmup_steps: 2000
+    latent:
+      global_dim: 64
+      use_local: false
+      residual_posterior: true
+      sigma_min: 0.001
+      sigma_max: 3.0
+      initial_sigma: 0.5
+    reconstruction:
+      likelihood: mse
+      observation_sigma: 0.1
+      reduction: mean_query
+    kl:
+      beta_final: 2.0e-02
+      warmup_steps: 500
+      free_bits: 0.05
+      free_bits_order: per_case
+      reduction: sum_latent_mean_batch
+    evaluation:
+      estimator: prior_mc_mean
+      num_samples: 8
+      seed: 0
+dataset:
+  root_dir: /data1/workspace/C2RV-CBCT/data
+  gs_res: 12
+  structure_supervision: false
+  paired_views:
+    dense_count: 48
+    context_counts:
+    - 6
+loss:
+  reconstruction_loss: mse
+ray_consistency:
+  enabled: false
+transfer:
+  enabled: false

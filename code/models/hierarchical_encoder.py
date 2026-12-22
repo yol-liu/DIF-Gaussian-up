@@ -81,7 +81,8 @@ class HierarchicalEncoder(UNet):
             indices = view_mask.bool().flatten().nonzero().flatten()
             if indices.numel() == 0:
                 result = {'feats': x.new_zeros(b, views, self.out_ch, *x.shape[-2:]),
-                          'feats_ds': x.new_zeros(b, views, self.ds_ch, x.shape[-2] // 16, x.shape[-1] // 16)}
+                          'feats_ds': x.new_zeros(b, views, self.ds_ch, x.shape[-2] // 16, x.shape[-1] // 16),
+                          'feats_input': x.new_zeros(b, views, 64, *x.shape[-2:])}
                 if return_pyramid:
                     result['pyramid'] = {s: x.new_zeros(b, views, c, x.shape[-2] // s, x.shape[-1] // s)
                                          for s, c in ((4, 256), (8, 512), (16, 1024))}
@@ -103,7 +104,8 @@ class HierarchicalEncoder(UNet):
                 value = value.new_zeros(b * views, *value.shape[1:]).index_copy(0, indices, value)
             return value.reshape(b, views, *value.shape[1:])
 
-        result = {'feats': restore(y), 'feats_ds': restore(features[-1])}
+        result = {'feats': restore(y), 'feats_ds': restore(features[-1]),
+                  'feats_input': restore(full)}
         if return_pyramid:
             result['pyramid'] = {s: restore(f) for s, f in zip((4, 8, 16), features)}
         return result

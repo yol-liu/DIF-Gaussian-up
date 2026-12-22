@@ -71,6 +71,11 @@ def probability_diagnostics(model, data, num_samples=4, eval_npoint=8192, seed=1
                         posterior_sample_diversity_l1=float((q_predictions[1:] - q_predictions[:1]).abs().mean()),
                         prior_posterior_output_l1=float((q_predictions.mean(0) - prior['points_pred']).abs().mean()),
                         posterior_mu_between_case_variance=float(stats[0].var(0, unbiased=False).mean()) if stats[0].shape[0] > 1 else None)
+            if getattr(model, 'residual_posterior', False):
+                # Residual posterior: how far q's mean drifted from p's mean (zero at init).
+                prior_stats = model.infer_prior(state.context)
+                diag['posterior_delta_norm'] = float((stats[0] - prior_stats[0]).norm(dim=-1).mean())
+                diag['posterior_delta_logvar_absmean'] = float((stats[1] - prior_stats[1]).abs().mean())
             for group in ('g', 'l'):
                 if f'mu_q_{group}' not in q_states[0].kl_info:
                     continue

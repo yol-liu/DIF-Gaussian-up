@@ -41,6 +41,11 @@ def probability_loss(output, target, config, step):
                             f'{source}_{group}_scale_near_upper': (sigma > high - .01*(high-low)).float().mean()})
     beta = kl_cfg['beta_final'] * kl_warmup_scale(step, kl_cfg['warmup_steps'])
     effective_kl = sum(penalties)
+    if 'mu_q_g' in output['kl_infos'][0]:
+        # Distance of the posterior mean from the prior mean: the case-specific
+        # information channel (exactly zero at init with residual_posterior).
+        info = output['kl_infos'][0]
+        metrics['residual_l2'] = (info['mu_q_g'].float() - info['mu_p_g'].float()).norm(dim=-1).mean().detach()
     if config['mean_code']:
         # Deterministic high-information code control: both heads learn a common mean code.
         info = output['kl_infos'][0]
@@ -68,7 +73,8 @@ def probability_gradient_norms(model, loss_scale=1.):
         if parameter.grad is None:
             continue
         group = ('prior' if name.startswith(('prior_head.', 'local_prior_head.')) else
-                 'posterior' if name.startswith(('posterior_head.', 'local_posterior_head.', 'gt_encoder.')) else
+                 'posterior' if name.startswith(('posterior_head.', 'posterior_delta_head.',
+                                                 'local_posterior_head.', 'gt_encoder.')) else
                  'film' if name.startswith('feature_film.') else
                  'decoder' if name.startswith('point_decoder.') else 'shared_encoder')
         groups[group].append(parameter.grad.detach().float().square().sum())

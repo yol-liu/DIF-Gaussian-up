@@ -88,7 +88,7 @@ class CBCT_dataset(Dataset):
             # load blocks' coordinates [train only]
             self.blocks = np.load(os.path.join(self.data_root, self.info['blocks_coords']))
             # SSIM patches need a C-order regular side^3 grid; verify once on block 0
-            if int(cfg.get('ssim_patch', 0) or 0) >= 2:
+            if int(cfg.get('ssim_patch', 0) or 0) >= 2 or int(cfg.get('tv_patch_size', 0) or 0) >= 2:
                 probe = self.blocks[0]
                 side = int(round(len(probe) ** (1. / 3)))
                 if side ** 3 != len(probe):
@@ -269,6 +269,8 @@ class CBCT_dataset(Dataset):
             # regular side^3 grid (validated in __init__), so a patch is
             # a contiguous axis-aligned sub-cube of that grid.
             patch_size = int(self.cfg.get('ssim_patch', 0) or 0)
+            if int(self.cfg.get('tv_patch_size', 0) or 0) >= 2:
+                patch_size = max(patch_size, int(self.cfg.get('tv_patch_size', 8)))
             if patch_size >= 2:
                 side = int(round(len(block_coords) ** (1. / 3)))
                 if side ** 3 != len(block_coords):

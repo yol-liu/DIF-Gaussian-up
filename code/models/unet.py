@@ -60,7 +60,8 @@ class UNet(nn.Module):
             indices = valid.flatten().nonzero(as_tuple=False).flatten()
             if indices.numel() == 0:
                 result = {'feats': x.new_zeros(b, m, self.out_ch, *x.shape[-2:]),
-                          'feats_ds': x.new_zeros(b, m, self.ds_ch, x.shape[-2] // 16, x.shape[-1] // 16)}
+                          'feats_ds': x.new_zeros(b, m, self.ds_ch, x.shape[-2] // 16, x.shape[-1] // 16),
+                          'feats_input': x.new_zeros(b, m, 64, *x.shape[-2:])}
                 if return_pyramid:
                     result['pyramid'] = {stride: x.new_zeros(b, m, channels, x.shape[-2] // stride, x.shape[-1] // stride)
                                          for stride, channels in ((4, 256), (8, 512), (16, 1024))}
@@ -85,7 +86,7 @@ class UNet(nn.Module):
                 features = features.new_zeros(b * m, *features.shape[1:]).index_copy(0, indices, features)
             return features.reshape(b, m, *features.shape[1:])
 
-        result = {'feats': restore_views(y), 'feats_ds': restore_views(ds_x)}
+        result = {'feats': restore_views(y), 'feats_ds': restore_views(ds_x), 'feats_input': restore_views(x1)}
         if return_pyramid:
             result['pyramid'] = {4: restore_views(xs[2]), 8: restore_views(xs[3]), 16: restore_views(xs[4])}
         return result

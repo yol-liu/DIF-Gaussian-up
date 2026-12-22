@@ -76,7 +76,8 @@ class DIF_Gaussian(Recon_base):
             if self.cfg.get('latent', {}).get('use_latent', False) or anatomy_cfg.get('enabled', False):
                 raise ValueError('Transformer supports model.probabilistic; legacy latent/older anatomy are disabled')
             self.transformer_config = resolve_transformer_config(self.cfg.get('multiview_transformer', {}))
-            self.multiview_encoder = MultiViewGeometryEncoder(ds_ch, gs_cfg.res, self.transformer_config)
+            self.multiview_encoder = MultiViewGeometryEncoder(ds_ch, gs_cfg.res, self.transformer_config,
+                                                              out_channels=mid_ch)
             if self.point_fusion == 'geometry_attention':
                 self.point_view_fusion = GeometryPointFusion(mid_ch, self.transformer_config)
         self.registered_point_keys = ['points', 'points_proj']
@@ -127,7 +128,8 @@ class DIF_Gaussian(Recon_base):
         if 'view_mask' in data:
             encoder_kwargs['view_mask'] = data['view_mask']
         if self.anchor_fusion == 'geometry_transformer':
-            encoder_kwargs['return_pyramid'] = True
+            # 仅输入层/仅UNet输出层模式不使用金字塔特征，无需让 encoder 构建 pyramid
+            encoder_kwargs['return_pyramid'] = self.transformer_config['feature_source'] == 'pyramid'
         encoder_output = self.image_encoder(data['projs'], **encoder_kwargs)
 
         if self.anchor_fusion == 'geometry_attention':
@@ -141,16 +143,30 @@ class DIF_Gaussian(Recon_base):
             )
         else:
             anchor_coordinates = data['points_gs_proj']
-            if self.anchor_fusion == 'geometry_transformer':
+            transformer = self.anchor_fusion == 'geometry_transformer'
+            if transformer:
                 anchor_coordinates = GeometryAdapter(data).project(data['points_gs'])['uv']
-            token_init = self.transformer_config['token_init'] if self.anchor_fusion == 'geometry_transformer' else 'max'
-            if self.anchor_fusion == 'geometry_transformer' and self.transformer_config['coordinate_mode'] == 'aligned':
+                token_init = self.transformer_config['token_init']
+                feature_source = self.transformer_config['feature_source']
+                # feature_source 三态：'input'→输入层(stem 64ch) / 'unet_output'→UNet输出层(out_ch
+                # 通道) 均为全分辨率 stride=1；'pyramid'→瓶颈层 stride=16
+                if feature_source == 'input':
+                    init_stage, init_stride = 'feats_input', 1
+                elif feature_source == 'unet_output':
+                    init_stage, init_stride = 'feats', 1
+                else:
+                    init_stage, init_stride = 'feats_ds', 16
+            else:
+                token_init = 'max'
+                init_stage, init_stride = 'feats_ds', 16
+            init_features = encoder_output[init_stage]
+            if transformer and self.transformer_config['coordinate_mode'] == 'aligned':
                 p_feats = aligned_anchor_features(
-                    encoder_output['feats_ds'], GeometryAdapter(data).project(data['points_gs']),
-                    data['projs'].shape[-2:], 16, token_init)
+                    init_features, GeometryAdapter(data).project(data['points_gs']),
+                    data['projs'].shape[-2:], init_stride, token_init)
             else:
                 p_feats = query_view_feats(
-                    view_feats=encoder_output['feats_ds'],
+                    view_feats=init_features,
                     points_proj=anchor_coordinates,
                     fusion=token_init,
                     mask_fov=self.mask_fov,
@@ -254,6 +270,11 @@ class DIF_Gaussian(Recon_base):
             # per-point evidence path, not only the FiLM-modulated anchor features.
             p_feats = p_feats + self.z_point_proj(z).unsqueeze(-1)
         p_feats = torch.cat([p_feats, interp_feats], dim=1)
+
+        # Query-level FiLM conditions the aligned 2D evidence and interpolated
+        # Gaussian features together, immediately before the original decoder.
+        if z is not None and getattr(self, 'film_location', None) == 'query':
+            p_feats = self.feature_film(p_feats, z)
 
         # 3. point-wise prediction
         p_pred = self.point_decoder(p_feats)

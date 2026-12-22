@@ -96,7 +96,18 @@ STAGE1 = {
     'prob-gt-cvae': (
         'Conditional VAE with GT-conditioned posterior q(z|C,Y) (repaired, independent bounded heads); '
         'global z=64 via FiLM; deployment samples p(z|C). Backbone: T1-nores (transformer output alone, '
-        'tokens start from max-fused features).', arm(probability('gt_cvae'), base=MULTIVIEW['T1-nores'])),
+        "tokens start from max-fused features). Gaussian point features come ONLY from the full-resolution "
+        "input layer (feature_source='input', feature_scales=[1]); CVAE probability modeling unchanged.",
+        arm([probability('gt_cvae'),
+             {'model': {'multiview_transformer': {'feature_source': 'input', 'feature_scales': [1]}}}],
+            base=MULTIVIEW['T1-nores'])),
+    'prob-gt-cvae-out': (
+        'Same GT-CVAE probability modeling as prob-gt-cvae, but Gaussian point features come ONLY from '
+        "the UNet output layer (feature_source='unet_output'): token init and observations both use the "
+        'full-resolution output-layer feats (out_ch channels, stride=1, feature_scales=[1]); CVAE unchanged.',
+        arm([probability('gt_cvae'),
+             {'model': {'multiview_transformer': {'feature_source': 'unet_output', 'feature_scales': [1]}}}],
+            base=MULTIVIEW['T1-nores'])),
     'prob-dense-np': (
         'Dense-view neural-process posterior q(z|D=48 views), KL(q||p(z|C=6)); global z=64 via FiLM; '
         'deployment uses p(z|C) only.', DENSE_NP),

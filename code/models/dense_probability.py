@@ -7,8 +7,9 @@ import torch
 from torch import nn
 
 from models.model import DIF_Gaussian
-from models.latent_np import BoundedGaussianHead, LocalLatentGrid, FeatureFiLM, reparameterize
+from models.latent_np import BoundedGaussianHead, LocalLatentGrid, FeatureFiLM, ResidualGaussianDelta, reparameterize
 from models.gt_encoder import GTEncoder
+from models.fbp import fbp_reconstruct
 from probabilistic_config import resolve_probability, configure_normalization, ALIASES, MODES
 
 
@@ -86,11 +87,24 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
         self.global_dim = latent['global_dim']
         self.local_dim = latent['local_dim']
         self.grid_res = latent['grid_res']
+        self.film_location = self.probability['film_location']
         channels = self.image_encoder.ds_ch
         head_options = {key: latent[key] for key in ('sigma_min', 'sigma_max', 'initial_sigma')}
-        self.prior_head = BoundedGaussianHead(channels + 7, self.global_dim, **head_options)
-        self.posterior_head = BoundedGaussianHead(channels + 7 + (32 if self.mode == 'gt_cvae' else 0),
-                                                  self.global_dim, **head_options)
+        self.prior_fbp = self.probability['prior_fbp']
+        self.fbp_resolution = self.probability['fbp_resolution']
+        # prior_fbp: prior sees the FBP coarse CT through the same GTEncoder as the
+        # posterior, so its head input is pooled(C) + 32-d global feature (like q's).
+        self.prior_head = BoundedGaussianHead(
+            channels + 7 + (32 if self.prior_fbp else 0), self.global_dim, **head_options)
+        self.residual_posterior = bool(latent['residual_posterior'])
+        if self.residual_posterior:
+            # Residual posterior: q = p + Δ(C, Y) with zero-init Δ, so q ≡ p at start and
+            # KL only measures the case-specific residual the prior cannot explain.
+            self.posterior_delta_head = ResidualGaussianDelta(
+                channels + 7 + (32 if self.mode == 'gt_cvae' else 0), self.global_dim)
+        else:
+            self.posterior_head = BoundedGaussianHead(channels + 7 + (32 if self.mode == 'gt_cvae' else 0),
+                                                      self.global_dim, **head_options)
         if self.mode == 'gt_cvae':
             self.gt_encoder = GTEncoder(out_ch=32)
         if self.use_local:
@@ -101,16 +115,20 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             self.local_prior_head = BoundedGaussianHead(channels + self.global_dim, self.local_dim, **head_options)
             self.local_posterior_head = BoundedGaussianHead(
                 channels + self.global_dim + (32 if self.mode == 'gt_cvae' else 0), self.local_dim, **head_options)
-        self.feature_film = FeatureFiLM(self.image_encoder.out_ch,
+        film_feat_dim = self.image_encoder.out_ch * (2 if self.film_location == 'query' else 1)
+        self.feature_film = FeatureFiLM(film_feat_dim,
                                        self.global_dim + (self.local_dim if self.use_local else 0))
         nn.init.normal_(self.feature_film.net[-1].weight, std=self.probability['film_init_std'])
         z_forcing = self.probability['z_forcing']
-        if z_forcing['enabled']:
+        if z_forcing['enabled'] and self.film_location == 'global':
             # Zero-init additive projection of z onto the main per-point evidence path.
             self.z_point_proj = nn.Linear(self.global_dim, self.image_encoder.out_ch)
             nn.init.zeros_(self.z_point_proj.weight)
             nn.init.zeros_(self.z_point_proj.bias)
         self.ctx_drop_prob = float(z_forcing['ctx_drop_prob'])
+        # Delay skip-dropout until the backbone has warmed up (needed for from-scratch
+        # training; 0 keeps the fine-tune behavior of dropping from the first step).
+        self.z_forcing_warmup = int(z_forcing['warmup_steps'])
         configure_normalization(self, self.probability['normalization'])
         self.reference = None
 
@@ -137,7 +155,14 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
         return ContextState(features, clean, pooled, grid)
 
     def infer_prior(self, context):
-        return self.prior_head(context.pooled)
+        if not self.prior_fbp:
+            return self.prior_head(context.pooled)
+        # Amortized prior: C -> FBP coarse CT -> the same GTEncoder the posterior
+        # uses for the GT volume; p(z|C) = head(pooled(C) + fbp_global_feat).
+        coarse = fbp_reconstruct(context.data, self.fbp_resolution)
+        fbp = self.gt_encoder(coarse, context.data['points_gs'])
+        pooled = torch.cat([context.pooled, fbp['gt_global_feat']], -1)
+        return self.prior_head(pooled)
 
     def record_feature_gradient(self, name, feature):
         if feature.requires_grad and hasattr(self, 'probability_gradients'):
@@ -154,7 +179,7 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             return self.encode_dense(data)
         return context
 
-    def infer_posterior(self, data, context, dense=None):
+    def infer_posterior(self, data, context, dense=None, prior=None):
         if self.mode == 'dense_np':
             dense = dense if dense is not None else self.encode_dense(data)
             pooled, grid = dense.pooled, dense.grid
@@ -168,6 +193,12 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             if self.use_local:
                 gt_grid = self.local_grid.pool_anchors_to_grid(gt['gt_anchor_feat'], context.data['points_gs'])
                 grid = torch.cat([context.grid, gt_grid], 1)
+        if self.residual_posterior:
+            # q = p + Δ(C, Y): mu/logvar corrections on top of the prior so the latent
+            # only needs to encode the residual the prior cannot explain from C.
+            mu_p, logvar_p = prior if prior is not None else self.infer_prior(context)
+            dmu, dlogvar = self.posterior_delta_head(pooled)
+            return (mu_p + dmu, logvar_p + dlogvar), grid
         return self.posterior_head(pooled), grid
 
     def local_stats(self, head, grid, z_g):
@@ -175,6 +206,10 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
         cells = grid.flatten(2).transpose(1, 2)
         mu, lv = head(torch.cat([cells, z_g[:, None].expand(-1, cells.shape[1], -1)], -1))
         return mu.transpose(1, 2).reshape(b, -1, r, r, r), lv.transpose(1, 2).reshape(b, -1, r, r, r)
+
+    def decoder_global_z(self, z_g):
+        """Apply the decoder intervention without changing latent statistics or KL."""
+        return torch.zeros_like(z_g) if self.probability['decoder_z'] == 'zero' else z_g
 
     def sample_state(self, context, prior, posterior=None, posterior_grid=None, mean=False, generator=None,
                      decode_context=None, ctx_drop=None):
@@ -185,7 +220,7 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
         info = dict(mu_p_g=prior[0], logvar_p_g=prior[1])
         if posterior is not None:
             info.update(mu_q_g=mu, logvar_q_g=lv)
-        z_grid, conditioning = None, z_g
+        z_grid, conditioning = None, self.decoder_global_z(z_g)
         if self.use_local:
             p_l = self.local_stats(self.local_prior_head, context.grid, z_g)
             q_l = None
@@ -201,8 +236,10 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             local = self.local_grid.interpolate_to_anchors(z_grid, context.data['points_gs'])
             conditioning = torch.cat([z_g[:, None].expand(-1, local.shape[1], -1), local], -1)
         features = dict(decode_context.features)
-        features['gs_params'] = dict(decode_context.features['gs_params'])
-        features['gs_params']['feats'] = self.feature_film(decode_context.features['gs_params']['feats'], conditioning)
+        if self.film_location == 'global':
+            features['gs_params'] = dict(decode_context.features['gs_params'])
+            features['gs_params']['feats'] = self.feature_film(
+                decode_context.features['gs_params']['feats'], conditioning)
         if ctx_drop is not None and 'feats_proj' in features:
             # Skip-dropout: cut the direct pixel-aligned evidence path for the dropped
             # cases so reconstruction must flow through the latent-modulated anchor path.
@@ -214,7 +251,9 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
 
     def state_with_global(self, state, z_g):
         """Explicit diagnostic intervention, holding sparse features and local grid fixed."""
-        conditioning = z_g
+        if self.film_location == 'query':
+            return ProbabilityState(state.context, state.features, z_g, state.z_grid, state.kl_info)
+        conditioning = self.decoder_global_z(z_g)
         if self.use_local:
             local = self.local_grid.interpolate_to_anchors(state.z_grid, state.context.data['points_gs'])
             conditioning = torch.cat([z_g[:, None].expand(-1, local.shape[1], -1), local], -1)
@@ -228,7 +267,14 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
         for key in self.registered_point_keys:
             if key in query_chunk:
                 data[key] = query_chunk[key]
-        return self.forward_points(state.features, data, z=state.z_g)
+        z = state.z_g
+        if self.film_location == 'query':
+            if self.use_local:
+                local = self.local_grid.interpolate_to_anchors(state.z_grid, data['points'])
+                z = torch.cat([state.z_g[:, None].expand(-1, local.shape[1], -1), local], dim=-1)
+            else:
+                z = state.z_g[:, None].expand(-1, data['points'].shape[1], -1)
+        return self.forward_points(state.features, data, z=z)
 
     def decode_chunked(self, state, chunk_size):
         if chunk_size < 1:
@@ -292,8 +338,9 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             self.record_feature_gradient('sparse_conditioning', context.pooled)
         prior = self.infer_prior(context)
         ctx_drop = None
-        if training and self.ctx_drop_prob > 0:
+        if training and self.ctx_drop_prob > 0 and int(data.get('optimizer_step') or 0) >= self.z_forcing_warmup:
             # Per-case skip-dropout mask, shared across MC samples and the prior branch.
+            # The mask multiplies feats_proj ([B, V, C, H, W]) per case -> [B, 1, 1, 1, 1].
             keep = torch.rand(data['projs'].shape[0], device=data['projs'].device)
             ctx_drop = (keep >= self.ctx_drop_prob).to(context.features['feats_proj'].dtype)
         posterior, posterior_grid, decode_context = None, None, context
@@ -306,7 +353,7 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             else:
                 decode_context = self.posterior_decode_context(data, context)
                 posterior, posterior_grid = self.infer_posterior(
-                    data, context, decode_context if decode_context is not context else None)
+                    data, context, decode_context if decode_context is not context else None, prior=prior)
         if generator is None and is_eval:
             generator = torch.Generator(device=prior[0].device).manual_seed(self.probability['evaluation']['seed'])
         samples, infos, states = [], [], []
@@ -318,7 +365,7 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
             prediction = self.decode_points(state, decode_context.data) if training else self.decode_chunked(state, eval_npoint)
             if training or return_samples:
                 samples.append(prediction)
-            if return_debug:
+            if return_debug or (training and data.get('compute_patch_regularizers', False)):
                 states.append(state)
             infos.append(state.kl_info)
             if mean_prediction is None:
@@ -343,6 +390,12 @@ class DenseProbabilisticDIFGaussian(DIF_Gaussian):
                   'latent_mode': mode, 'oracle': use_posterior, 'num_samples': count}
         if samples:
             result['sample_predictions'] = torch.stack(samples)
+        if training and ('patch_points' in data) and data.get('compute_patch_regularizers', False):
+            patch_data = dict(context.data, points=data['patch_points'],
+                              points_proj=data['patch_points_proj'])
+            result['patch_predictions'] = torch.stack([
+                self.decode_points(state, patch_data) for state in states
+            ])
         if prior_samples:
             result['prior_sample_predictions'] = torch.stack(prior_samples)
         if training:

@@ -18,11 +18,13 @@ ANCHOR_MLPS = ('gs_feats_mlp', 'gs_params_mlp')
 DEFAULTS = {
     'mode': 'dense_np', 'objective': 'joint', 'normalization': 'groupnorm',
     'film_init_std': .001, 'train_samples': 1, 'mean_code': False,
+    'film_location': 'query', 'decoder_z': 'learned',
     'posterior_decoder_views': 'context', 'prior_reconstruction_weight': 0.0,
+    'prior_fbp': False, 'fbp_resolution': 64,
     'reference_checkpoint': None, 'reference_evidence': None,
-    'z_forcing': {'enabled': False, 'ctx_drop_prob': 0.0},
+    'z_forcing': {'enabled': False, 'ctx_drop_prob': 0.0, 'warmup_steps': 0},
     'latent': {'global_dim': 64, 'use_local': False, 'local_dim': 16, 'grid_res': 4,
-               'sigma_min': .001, 'sigma_max': 3., 'initial_sigma': .5},
+               'sigma_min': .001, 'sigma_max': 3., 'initial_sigma': .5, 'residual_posterior': False},
     'reconstruction': {'likelihood': 'gaussian', 'observation_sigma': .1, 'reduction': 'mean_query'},
     'kl': {'beta_final': .001, 'warmup_steps': 2000, 'free_bits': .05,
            'free_bits_order': 'per_case', 'reduction': 'sum_latent_mean_batch'},
@@ -57,11 +59,21 @@ def resolve_probability(config):
         raise ValueError('train_samples must be positive')
     if not 0 < result['film_init_std'] <= .1:
         raise ValueError('film_init_std must be small and nonzero')
+    if result['film_location'] not in ('global', 'query'):
+        raise ValueError("probabilistic.film_location must be 'global' or 'query'")
     latent = result['latent']
+    if result['decoder_z'] not in ('learned', 'zero'):
+        raise ValueError("probabilistic.decoder_z must be learned or zero")
+    if result['decoder_z'] == 'zero' and (result['film_location'] != 'global' or latent['use_local']):
+        raise ValueError('decoder_z=zero requires global FiLM and no local latent')
     if not 0 < latent['sigma_min'] < latent['initial_sigma'] < latent['sigma_max']:
         raise ValueError('Require 0 < sigma_min < initial_sigma < sigma_max')
     if any(not isinstance(latent[key], int) or latent[key] < 1 for key in ('global_dim', 'local_dim', 'grid_res')):
         raise ValueError('Latent dimensions must be positive integers')
+    if not isinstance(latent['residual_posterior'], bool):
+        raise ValueError('latent.residual_posterior must be boolean')
+    if latent['residual_posterior'] and (result['mode'] != 'gt_cvae' or result['objective'] != 'joint'):
+        raise ValueError('latent.residual_posterior requires mode=gt_cvae with the joint objective')
     rec, kl, evaluation = result['reconstruction'], result['kl'], result['evaluation']
     if rec['likelihood'] not in ('gaussian', 'mse') or rec['observation_sigma'] <= 0 or rec['reduction'] != 'mean_query':
         raise ValueError('Use Gaussian/MSE with positive observation_sigma and mean_query reduction')
@@ -78,6 +90,17 @@ def resolve_probability(config):
         raise ValueError('Mean-code control is global dense_np only')
     if result['posterior_decoder_views'] not in ('context', 'dense'):
         raise ValueError('posterior_decoder_views must be context or dense')
+    if not isinstance(result['prior_fbp'], bool):
+        raise ValueError('prior_fbp must be boolean')
+    if result['prior_fbp'] and result['mode'] != 'gt_cvae':
+        raise ValueError('prior_fbp requires probabilistic.mode=gt_cvae')
+    res = result['fbp_resolution']
+    if isinstance(res, int):
+        res = [res] * 3
+    if not isinstance(res, (list, tuple)) or len(res) != 3 or any(
+            not isinstance(r, int) or r < 2 for r in res):
+        raise ValueError('fbp_resolution must be a positive int >= 2 or [D, H, W]')
+    result['fbp_resolution'] = list(res)
     if result['prior_reconstruction_weight'] < 0:
         raise ValueError('prior_reconstruction_weight must be nonnegative')
     z_forcing = result['z_forcing']
@@ -85,6 +108,8 @@ def resolve_probability(config):
         raise ValueError('z_forcing requires boolean enabled and ctx_drop_prob in [0, 1)')
     if z_forcing['ctx_drop_prob'] > 0 and not z_forcing['enabled']:
         raise ValueError('z_forcing.ctx_drop_prob > 0 requires z_forcing.enabled')
+    if not isinstance(z_forcing['warmup_steps'], int) or z_forcing['warmup_steps'] < 0:
+        raise ValueError('z_forcing.warmup_steps must be a nonnegative integer')
     return result
 
 

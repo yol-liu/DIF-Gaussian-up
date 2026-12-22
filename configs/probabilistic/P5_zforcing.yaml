@@ -1,0 +1,112 @@
+# From-scratch gt_cvae with z injected into the MAIN per-point evidence path.
+# Recipe = the proven fine-tune of DIFG-6v_1105_ft_z_400 (29.79 dB, best so far):
+#   z_forcing.enabled: true
+#     1) z_point_proj: zero-init additive injection of z into the main per-point
+#        evidence path (model.forward_points), on top of the FiLM-modulated anchors.
+#     2) ctx_drop_prob 0.2: training-time skip-dropout zeroes the direct pixel-aligned
+#        path (feats_proj) for 20% of cases, forcing reconstruction through anchors + z.
+#   KL: free_bits 0.5 -> 0.05 (floor 32 -> 3.2 nats, KL term regains gradient so
+#       mu_p actually learns), beta_final 0.02, warmup 500.
+#   prior_reconstruction_weight 0.2: the deployment branch (z = prior mean) is
+#       directly supervised by reconstruction.
+# Differences vs the fine-tune P5_ft_z.yaml (which warm-started from 1031_1655/ep_400):
+#   - trained from scratch (no reference_checkpoint), so z_forcing gains
+#     warmup_steps: 2000 to delay ctx_drop until the backbone has learned basic
+#     reconstruction through the full evidence path (from-scratch runs with
+#     ctx_drop active from step 0 lagged: pooled_z 28.16@100, zdrop1 20.49@50).
+model:
+  image_encoder:
+    out_ch: 128
+  point_decoder:
+    mlp_chs:
+    - 256
+    - 64
+    - 16
+    - 1
+    legacy_head: false
+  mask_fov: true
+  anchor_fusion: geometry_transformer
+  point_fusion: max
+  multiview_transformer:
+    feature_source: pyramid
+    d_model: 128
+    num_heads: 4
+    num_blocks: 2
+    feature_scales:
+    - 4
+    - 8
+    - 16
+    samples_per_scale: 5
+    spatial_window: 3
+    dropout: 0.0
+    anchor_chunk_size: 256
+    point_chunk_size: 8192
+    residual_init: 0.001
+    residual_base: false
+    token_init: max
+    fixed_radius_pixels: 1.0
+    footprint_min_pixels: 0.25
+    footprint_max_pixels: 2.0
+    anatomy:
+      enabled: false
+      guided_sampling: false
+      length_mm: 8.0
+      kappa: 4.0
+      sigma_floor_mm: 0.25
+      warmup_steps: 100
+      loss_weight: 0.01
+  gs:
+    t: 512
+    res: 12
+    p_dist_scaling: 1.0
+    o_scaling: 1.0
+    s_scaling: 0.3
+    knn_k: 3
+    shifted_center_knn: false
+    normalize_weights: false
+    covariance_jitter: 0.0
+  probabilistic:
+    mode: gt_cvae
+    objective: joint
+    normalization: groupnorm_anchor_instance
+    film_init_std: 0.001
+    train_samples: 1
+    prior_reconstruction_weight: 0.2
+    z_forcing:
+      enabled: true
+      ctx_drop_prob: 0.2
+      warmup_steps: 2000
+    latent:
+      global_dim: 64
+      use_local: false
+      sigma_min: 0.001
+      sigma_max: 3.0
+      initial_sigma: 0.5
+    reconstruction:
+      likelihood: mse
+      observation_sigma: 0.1
+      reduction: mean_query
+    kl:
+      beta_final: 2.0e-02
+      warmup_steps: 500
+      free_bits: 0.05
+      free_bits_order: per_case
+      reduction: sum_latent_mean_batch
+    evaluation:
+      estimator: prior_mc_mean
+      num_samples: 8
+      seed: 0
+dataset:
+  root_dir: /data1/workspace/C2RV-CBCT/data
+  gs_res: 12
+  structure_supervision: false
+  paired_views:
+    dense_count: 48
+    context_counts:
+    - 6
+loss:
+  reconstruction_loss: mse
+ray_consistency:
+  enabled: false
+transfer:
+  enabled: false

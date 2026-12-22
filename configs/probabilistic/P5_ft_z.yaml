@@ -21,6 +21,10 @@ model:
   anchor_fusion: geometry_transformer
   point_fusion: max
   multiview_transformer:
+    # feature_source: 'pyramid'  => Gaussian 点特征取自瓶颈层 + 前面 2 层金字塔（现状，本文档语义）
+    #                  'input'    => Gaussian 点特征的获取仅来自输入层的多视图融合
+    #                               （需同时 feature_scales: [1]，且不可启用 view_update）
+    feature_source: pyramid
     d_model: 128
     num_heads: 4
     num_blocks: 2
